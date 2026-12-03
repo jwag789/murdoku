@@ -308,6 +308,17 @@ function candidates(puz, sol, rnd) {
   return { perChar, general: shuffle(rnd, general) };
 }
 
+/* The fewest squares any suspect is left with after reading nothing but the
+   cards on the table and looking at the board. A card that leaves one square
+   ("beside a lamp", with one lamp and one free square next to it) is not a
+   clue, it is the answer — no case may open with one. */
+function opening(puz) {
+  const doms = E.domains(puz);
+  let least = Infinity;
+  doms.forEach((d, ci) => { if (ci !== puz.victim) least = Math.min(least, d.length); });
+  return least;
+}
+
 /* ---------- one attempt at a case ---------- */
 function attempt(map, seed, cfg) {
   const rnd = rng(seed);
@@ -346,6 +357,12 @@ function attempt(map, seed, cfg) {
   for (const cl of pool.perChar.flat().concat(pool.general)) {
     if (!E.evalClue(puz, cl, sol)) throw new Error('bad candidate ' + JSON.stringify(cl));
   }
+  // a card that names its own square (or near enough) never reaches the table
+  const alone = (cl) => {
+    puz.clues = [{ t: 'victim', who: puz.victim }, cl];
+    return E.domains(puz)[cl.who].length;
+  };
+  pool.perChar = pool.perChar.map(list => list.filter(cl => alone(cl) >= cfg.minOpen));
 
   // one clue per suspect to start with, each the strongest of a few
   const owner = [];                       // suspect index -> their slot in pool.perChar
@@ -440,9 +457,11 @@ function attempt(map, seed, cfg) {
         if (without.has(E.clueText(puz, mv.clue))) continue;
       }
       apply(mv);
-      const r = E.propagate(puz, 60);
+      // two cards, or a card and a general clue, must not add up to a giveaway
+      const tooOpen = opening(puz) < cfg.minOpen;
+      const r = tooOpen ? null : E.propagate(puz, 60);
       undo(mv);
-      if (r.dead) continue;
+      if (tooOpen || r.dead) continue;
       const score = (r.solved ? -1 : r.left) + (mv.kind === 'swap' ? 0 : 0.5) + famRank(mv.clue) * 0.01;
       if (!best || score < best.score) best = { mv, score, r };
     }
@@ -469,6 +488,7 @@ function attempt(map, seed, cfg) {
   }
   setClues();
 
+  if (opening(puz) < cfg.minOpen) return bail('giveaway');
   const logic = E.propagate(puz, 60);
   if (!logic.solved) return bail('needs-guessing');
   if (logic.doms.map(d => d[0]).join() !== sol.join()) throw new Error('unsound propagation');
@@ -508,15 +528,16 @@ let existing = [];
 const lineCount = (p) => p.clues.filter(c => FAMILY[c.t] === 'line').length;
 const WANT = argN('--want', 12);
 
-/* minRounds/maxRounds count passes of the deduction solver. minPeak/maxPeak
+/* minOpen is the fewest squares any one suspect's cards may leave before the
+   first deduction: nobody gets handed their square. minRounds/maxRounds count passes of the deduction solver. minPeak/maxPeak
    count the eliminations the single hardest step needs — the thing that
    actually decides whether a case feels brisk or like a slog. */
 const CFG = {
-  easy:   { choice: 2, generals: 1, twoClued: 1, sample: 14, moves: 40,
+  easy:   { choice: 2, generals: 1, twoClued: 1, sample: 14, moves: 40, minOpen: 3,
             minRounds: 3, maxRounds: 7,  minPeak: 2,  maxPeak: 8 },
-  medium: { choice: 3, generals: 2, twoClued: 2, sample: 18, moves: 60,
+  medium: { choice: 3, generals: 2, twoClued: 2, sample: 18, moves: 60, minOpen: 4,
             minRounds: 4, maxRounds: 12, minPeak: 5,  maxPeak: 17 },
-  hard:   { choice: 3, generals: 2, twoClued: 3, sample: 20, moves: 70,
+  hard:   { choice: 3, generals: 2, twoClued: 3, sample: 20, moves: 70, minOpen: 6,
             minRounds: 5, maxRounds: 20, minPeak: 11, maxPeak: 32 }
 };
 
@@ -535,7 +556,9 @@ for (const map of (ONLY ? MAPS.filter(m => m.id === ONLY) : MAPS)) {
     console.log('  ' + ((Date.now() - t0) / 1000).toFixed(1) + 's  found ' + found.length +
       '  bail ' + JSON.stringify(REASONS));
   }
-  const prior = existing.find(x => x.id === map.id);
+  // a case already in the file only stands if it meets today's standard
+  let prior = existing.find(x => x.id === map.id);
+  if (prior && opening(prior) < cfg.minOpen) prior = null;
   if (!found.length) {
     if (prior) { levels.push(prior); console.log(map.id.padEnd(15), 'kept existing case'); continue; }
     console.error('no case for ' + map.id); process.exit(1);

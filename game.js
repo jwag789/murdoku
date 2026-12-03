@@ -74,6 +74,12 @@
   }
   var store = loadStore();
   store.done = store.done || {};
+  /* a "solved" badge belongs to the case that was solved, not to whatever
+     case later took over its slot in the file */
+  LEVELS.forEach(function (lv) {
+    var d = store.done[lv.id];
+    if (d && d.sig !== fingerprint(lv)) delete store.done[lv.id];
+  });
   store.boards = store.boards || {};
 
   /* ───────── theme ───────── */
@@ -356,8 +362,9 @@
     /* a whole room lit square by square is a wall of rings; past a handful
        the wash alone says it */
     $('#grid').classList.toggle('wide-spot', !!on && Object.keys(on).length > 12);
+    var litNow = litClues();
     [].forEach.call(document.querySelectorAll('.cl'), function (tag) {
-      tag.classList.toggle('on', +tag.dataset.q === litClue);
+      tag.classList.toggle('on', litNow.indexOf(+tag.dataset.q) >= 0);
     });
     var seated = st.seat.filter(function (x) { return x >= 0; }).length;
     $('#submit').disabled = seated !== L.chars.length;
@@ -369,6 +376,7 @@
       card.setAttribute('aria-pressed', String(st.sel === ci));
       card.classList.remove('broken', 'cleared', 'checking');
     });
+    paintDock();
     persist();
   }
 
@@ -412,14 +420,25 @@
     }
     return out;
   }
-  function litSet() {
-    if (litClue < 0 || !L.clues[litClue]) return null;
-    var on = {};
-    lightCells(L.clues[litClue]).forEach(function (x) { on[x] = 1; });
-    return on;
+  /* Picking a suspect IS asking about their clue: one tap anywhere on the
+     card selects them and lights every sentence on it. A general clue, which
+     belongs to nobody, is lit by tapping it and takes over until dismissed. */
+  function litClues() {
+    if (litClue >= 0 && L.clues[litClue]) return [litClue];
+    var out = [];
+    if (st.sel >= 0) {
+      L.clues.forEach(function (c, q) { if (c.who === st.sel) out.push(q); });
+    }
+    return out;
   }
-  /* each sentence is its own clickable chip so a two-clue card can light
-     one line at a time */
+  function litSet() {
+    var on = {}, any = false;
+    litClues().forEach(function (q) {
+      lightCells(L.clues[q]).forEach(function (x) { on[x] = 1; any = true; });
+    });
+    return any ? on : null;
+  }
+  /* each sentence is its own chip so it can show that it is the one lit */
   function clueTags(host, list) {
     host.textContent = '';
     list.forEach(function (c) {
@@ -437,6 +456,7 @@
   /* ───────── suspect cards ───────── */
   function buildSuspects() {
     var wrap = $('#suspects'); wrap.textContent = '';
+    var dock = $('#dock-who'); dock.textContent = '';
     // listed alphabetically, which puts the victim's V card last
     var order = L.chars.map(function (c, i) { return i; }).sort(function (x, y) {
       return L.chars[x].name < L.chars[y].name ? -1 : 1;
@@ -458,20 +478,42 @@
       clueTags(clue, mine);
       body.appendChild(clue);
       card.appendChild(body);
-      card.onclick = function (ev) {
-        var tag = ev.target.closest ? ev.target.closest('.cl') : null;
-        if (tag) {
-          // reading a clue should not cost you the suspect you had selected
-          if (st.sel !== ci) { st.sel = ci; setMode('place'); }
-          toggleLit(+tag.dataset.q);
-          return;
-        }
-        litClue = -1;
-        st.sel = (st.sel === ci ? -1 : ci);
-        if (st.sel >= 0 && st.mode !== 'place') setMode('place');
-        paint();
-      };
+      card.onclick = function () { pickSuspect(ci); };
       wrap.appendChild(card);
+
+      var d = el('button', 'dock-av', ci === L.victim ? '☠' : ch.name[0]);
+      d.dataset.ci = ci;
+      d.setAttribute('aria-label', ch.name);
+      d.style.setProperty('--av', ci === L.victim ? '#3b3630' : avatarColor(ci));
+      d.onclick = function () { pickSuspect(ci); };
+      dock.appendChild(d);
+    });
+  }
+  /* the one thing a tap on a suspect does, wherever the tap landed: select
+     them, and with that light their clue on the board */
+  function pickSuspect(ci) {
+    litClue = -1;
+    st.sel = (st.sel === ci ? -1 : ci);
+    if (st.sel >= 0 && st.mode !== 'place') setMode('place');
+    paint();
+  }
+  function paintDock() {
+    [].forEach.call(document.querySelectorAll('.dock-av'), function (d) {
+      var ci = +d.dataset.ci;
+      d.classList.toggle('seated', st.seat.indexOf(ci) >= 0);
+      d.setAttribute('aria-pressed', String(st.sel === ci));
+      d.classList.remove('broken', 'cleared');
+    });
+    var box = $('#dock-clue'); box.textContent = '';
+    if (st.sel < 0) {
+      box.textContent = 'Tap a suspect to read their clue, then press & hold a square to place them.';
+      return;
+    }
+    box.appendChild(el('span', 'who', L.chars[st.sel].name));
+    L.clues.forEach(function (c) {
+      if (c.who !== st.sel) return;
+      var t = el('span'); t.innerHTML = decorate(L, c.text);
+      box.appendChild(t);
     });
   }
   function buildGeneral() {
@@ -810,6 +852,8 @@
           card.classList.remove('checking');
           card.classList.add(no ? 'broken' : 'cleared');
         }
+        var dk = document.querySelector('.dock-av[data-ci="' + ci + '"]');
+        if (dk) dk.classList.add(no ? 'broken' : 'cleared');
         k++;
         setTimeout(step, CHECK_GAP);
       }, CHECK_HOLD);
@@ -846,7 +890,7 @@
   function win() {
     stopClock();
     var prev = store.done[L.id];
-    if (!prev || prev.time > st.elapsed) store.done[L.id] = { time: st.elapsed, hints: st.hints };
+    if (!prev || prev.time > st.elapsed) store.done[L.id] = { time: st.elapsed, hints: st.hints, sig: fingerprint(L) };
     delete store.boards[L.id];
     saveStore(store);
 
@@ -888,7 +932,7 @@
     if (e.key === 'x' || e.key === 'X') $('#tool-x').click();
     if (e.key >= '1' && e.key <= '9') {
       var ci = +e.key - 1;
-      if (ci < L.chars.length) { st.sel = st.sel === ci ? -1 : ci; paint(); }
+      if (ci < L.chars.length) { litClue = -1; st.sel = st.sel === ci ? -1 : ci; paint(); }
     }
   });
   addEventListener('beforeunload', function () { if (L) persist(); });

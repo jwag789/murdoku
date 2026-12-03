@@ -233,13 +233,13 @@ a { color: inherit; }
 
 /* a clue you can click to see what it is talking about */
 .cl { border-radius: 4px; padding: 0 2px; margin: 0 -2px; transition: background .1s ease; }
-.cl.live { cursor: pointer; }
-.cl.live:hover { background: var(--mark-halo); box-shadow: 0 0 0 1px var(--clue-rule); }
+.suspect .cl.on, .suspect .cl.on:hover { box-shadow: none; }
+.general li { cursor: pointer; }
+.general li:hover .cl.live { background: var(--mark-halo); box-shadow: 0 0 0 1px var(--clue-rule); }
 .cl.on, .cl.on:hover {
   background: color-mix(in srgb, var(--accent) 20%, transparent);
   box-shadow: 0 0 0 1px var(--accent);
 }
-.general li .cl.live { cursor: pointer; }
 
 /* ───────── board ───────── */
 .board-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -552,22 +552,83 @@ body.checking #hint, body.checking #walk { pointer-events: none; }
   -webkit-touch-callout: none;
 }
 .tool, .suspect, .btn, .chip, .cell { -webkit-tap-highlight-color: transparent; }
+/* a card is one button: no text selection, no double-tap zoom, no waiting to
+   see whether a second tap is coming */
+.tool, .suspect, .btn, .chip, .general li {
+  touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+.suspect * { pointer-events: none; }
+.suspect:active { transform: scale(.98); }
 
 @media (max-width: 700px) {
   .game:not([hidden]) { gap: 12px; padding: 10px 8px 28px; }
-  .board-frame { --cell: max(26px, min(56px, calc((100vw - 34px) / var(--n)))); }
+  /* everything that is not a square has to come off the width first: page
+     gutter 16, row ruler 16, sheet padding 8, wall 7 — or column J hangs off
+     the screen and the whole page slides sideways under a thumb */
+  .board-frame { --cell: max(22px, min(56px, calc((100vw - 49px) / var(--n)))); }
+  .board-stage { padding: 4px; }
+  .ruler.rows { width: 16px; padding: 3px 0 0 0; font-size: 9px; letter-spacing: 0; }
+  .ruler.cols { font-size: 9px; }
+  html, body { overflow-x: hidden; }
   .menu { padding: 18px 12px 48px; }
   .panel h2 { margin-bottom: 6px; }
   .tools { grid-template-columns: repeat(3, 1fr); }
   .tool { font-size: 15px; padding: 9px 4px; }
   .tool small { font-size: 9.5px; }
-  .suspects { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
-  .suspect { grid-template-columns: 32px 1fr; gap: 8px; padding: 7px 8px; }
+  .suspects { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
+  .suspect { grid-template-columns: 32px 1fr; gap: 8px; padding: 10px 9px; min-height: 64px; }
   .avatar { width: 32px; height: 40px; }
   .general li, .clue { font-size: 12.5px; }
   .sheet { padding: 18px 16px; max-height: 92vh; }
   .case-grid { grid-template-columns: 1fr; }
 }
+/* ───────── the dock ─────────
+   On one column the suspect cards sit a screen below the board, so choosing
+   who to place meant scrolling away from where you place them. The dock keeps
+   everyone under the thumb: one tap picks a suspect, shows their clue and
+   lights it on the board. */
+.dock { display: none; }
+@media (max-width: 960px) {
+  .dock {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: var(--card); border-top: 1.5px solid var(--wall);
+    box-shadow: 0 -8px 22px -14px rgba(36,31,26,.7);
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+  }
+  .game:not([hidden]) { padding-bottom: 150px; }
+  .dock-who { display: flex; gap: 4px; }
+  .dock-av {
+    flex: 1 1 0; min-width: 0; height: 46px; padding: 0; cursor: pointer;
+    border: 1.5px solid var(--wall); border-radius: 7px;
+    background: var(--av, #777); color: #fff;
+    font: 700 18px/1 "Iowan Old Style", Georgia, serif;
+    box-shadow: inset 0 -14px 20px -12px rgba(0,0,0,.55);
+    position: relative;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+  }
+  .dock-av.seated { opacity: .45; }
+  .dock-av.seated::after {
+    content: "\2713"; position: absolute; right: 1px; top: 1px;
+    font: 800 10px/1 system-ui, sans-serif;
+  }
+  .dock-av[aria-pressed="true"] {
+    opacity: 1; transform: translateY(-3px);
+    box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--accent);
+  }
+  .dock-av.broken  { box-shadow: 0 0 0 3px var(--bad); }
+  .dock-av.cleared { box-shadow: 0 0 0 3px var(--good); }
+  .dock-clue {
+    margin-top: 8px; min-height: 38px; font-size: 13.5px; line-height: 1.4;
+    color: var(--ink-soft); display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  }
+  .dock-clue b { color: var(--ink); font-weight: 800; }
+  .dock-clue .who { font: italic 700 15px/1 "Iowan Old Style", Georgia, serif; color: var(--ink); margin-right: 3px; }
+}
+body.checking .dock { pointer-events: none; }
+
 @media (max-width: 700px) and (hover: none) {
   /* no pointer to hover with, so the tooltip never fires — don't reserve for it */
   .tip { display: none; }

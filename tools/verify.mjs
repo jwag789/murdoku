@@ -91,6 +91,11 @@ for (const L of LEVELS) {
   else if (logic.doms.map(d => d[0]).join() !== L.solution.join()) {
     fail(L.id, 'deduction reaches a different answer than the recorded one');
   }
+  // nobody's card may hand over their square before any deduction is made
+  const least = Math.min(...E.domains(L).filter((_, ci) => ci !== L.victim).map(d => d.length));
+  const floor = { easy: 3, medium: 4, hard: 6 }[L.difficulty];
+  if (least < floor) fail(L.id, 'a card leaves only ' + least + ' square(s) on its own; ' + L.difficulty + ' needs ' + floor);
+
   const twoLine = L.chars.filter((_, ci) => L.clues.filter(c => c.who === ci).length > 1).length;
 
   console.log('  ok   ' + L.id.padEnd(15) + L.difficulty.padEnd(7) + L.n + 'x' + L.n +
