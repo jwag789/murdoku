@@ -350,7 +350,7 @@
         });
       }
       ruled.className = 'ruled' + ((ci < 0 && st.ruled[i]) ? ' on' : '');
-      b.classList.remove('flag', 'wrong');
+      b.classList.remove('flag', 'wrong', 'right', 'checking');
       b.classList.toggle('spotted', !!(on && on[i]));
     }
     /* a whole room lit square by square is a wall of rings; past a handful
@@ -367,7 +367,7 @@
       var ci = +card.dataset.ci;
       card.classList.toggle('seated', st.seat.indexOf(ci) >= 0);
       card.setAttribute('aria-pressed', String(st.sel === ci));
-      card.classList.remove('broken');
+      card.classList.remove('broken', 'cleared', 'checking');
     });
     persist();
   }
@@ -750,23 +750,98 @@
   $('#walk-all').onclick = function () { walkShown = walkSteps.length; renderWalk(); };
 
   /* ───────── submit ───────── */
+  /* ───────── submitting: walk the scene, one suspect at a time ─────────
+     A board either is or is not the answer, but being told so in one flash
+     tells you nothing. So the check sweeps the board in reading order and
+     rings each person green or red as it reaches them — green meaning every
+     sentence that names them holds. All green and the case is closed, since
+     only one arrangement can satisfy every clue. */
+  var checking = false;
+  function cardOf(ci) { return document.querySelector('.suspect[data-ci="' + ci + '"]'); }
+  function clearVerdicts() {
+    cells.forEach(function (c) { c.classList.remove('checking', 'right', 'wrong', 'flag'); });
+    [].forEach.call(document.querySelectorAll('.suspect'), function (c) {
+      c.classList.remove('broken', 'cleared', 'checking');
+    });
+    [].forEach.call(document.querySelectorAll('#general-clues li'), function (c) {
+      c.classList.remove('broken');
+    });
+  }
+
   $('#submit').onclick = function () {
+    if (checking) return;
     var pos = new Array(L.chars.length).fill(-1);
     st.seat.forEach(function (ci, i) { if (ci >= 0) pos[ci] = i; });
     if (pos.indexOf(-1) >= 0) return;
-    if (pos.join() === L.solution.join()) return win();
+    runCheck(pos);
+  };
+
+  var CHECK_HOLD = 190, CHECK_GAP = 70;
+  function runCheck(pos) {
+    checking = true;
+    litClue = -1;
+    clearReason();
+    paint();                       // paint wipes the last verdict for us
+    clearVerdicts();
+    document.body.classList.add('checking');
+    $('#submit').disabled = true;
+    $('#submit-note').textContent = 'checking the scene\u2026';
 
     var bad = E.violations(L, pos);
-    bad.forEach(function (q) {
-      var cl = L.clues[q];
-      if (cl.who != null) {
-        var card = document.querySelector('.suspect[data-ci="' + cl.who + '"]');
-        if (card) card.classList.add('broken');
-        if (pos[cl.who] >= 0) cells[pos[cl.who]].classList.add('flag');
+    var broken = bad.map(function (q) { return L.clues[q]; });
+    function failed(ci) {
+      return broken.some(function (cl) { return cl.who === ci || cl.other === ci; });
+    }
+    var order = [];
+    for (var i = 0; i < L.n * L.n; i++) if (st.seat[i] >= 0) order.push(i);
+
+    var k = 0, wrong = 0;
+    function step() {
+      if (k >= order.length) return finish();
+      var at = order[k], ci = st.seat[at], cell = cells[at], card = cardOf(ci);
+      cell.classList.add('checking');
+      if (card) card.classList.add('checking');
+      setTimeout(function () {
+        var no = failed(ci);
+        if (no) wrong++;
+        cell.classList.remove('checking');
+        cell.classList.add(no ? 'wrong' : 'right');
+        if (card) {
+          card.classList.remove('checking');
+          card.classList.add(no ? 'broken' : 'cleared');
+        }
+        k++;
+        setTimeout(step, CHECK_GAP);
+      }, CHECK_HOLD);
+    }
+
+    function finish() {
+      // clues that belong to nobody get their turn at the end
+      var gen = broken.filter(function (cl) { return cl.who == null; });
+      var lis = document.querySelectorAll('#general-clues li');
+      gen.forEach(function (cl) {
+        var q = L.clues.indexOf(cl);
+        [].forEach.call(lis, function (li) {
+          var tag = li.querySelector('.cl');
+          if (tag && +tag.dataset.q === q) li.classList.add('broken');
+        });
+      });
+      document.body.classList.remove('checking');
+      checking = false;
+      $('#submit').disabled = false;
+      if (!wrong && !gen.length) {
+        $('#submit-note').textContent = 'every clue holds';
+        setTimeout(win, 520);
+        return;
       }
-    });
-    say(bad.length === 1 ? 'One clue does not hold up.' : bad.length + ' clues do not hold up.', 'no');
-  };
+      $('#submit-note').textContent = 'try again';
+      var parts = [];
+      if (wrong) parts.push(wrong + (wrong === 1 ? ' person is' : ' people are') + ' in the wrong place');
+      if (gen.length) parts.push(gen.length + ' general clue' + (gen.length > 1 ? 's do' : ' does') + ' not hold');
+      say(parts.join(', ') + '.', 'no');
+    }
+    setTimeout(step, 220);
+  }
 
   function win() {
     stopClock();

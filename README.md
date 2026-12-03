@@ -72,6 +72,7 @@ plain deduction — you never have to guess and backtrack.
 | Click a square | small pencil note; drag to paint several |
 | Right-click, or the ✕ tool | rule a square out |
 | Hold the erase button | wipe the board |
+| Click a clue | light up the squares it names |
 | `1`–`9` | select a suspect |
 | `X` | toggle the rule-out tool |
 | `⌘Z` / `Ctrl-Z` | undo |
@@ -90,6 +91,7 @@ tools/generate.mjs builds levels.js
 tools/names.mjs    the cast: one letter per suspect, V for the victim
 tools/verify.mjs   independently re-checks levels.js
 tools/explain.mjs  prints a case's deduction chain in plain English
+tools/rebake.mjs   re-words every clue from the model, puzzles untouched
 ```
 
 ## Making new cases
@@ -97,6 +99,7 @@ tools/explain.mjs  prints a case's deduction chain in plain English
 ```bash
 node tools/generate.mjs --seed 12    # rewrites levels.js
 node tools/verify.mjs                # proves each case has one solution
+node tools/rebake.mjs                # after a wording fix, keeps the cases
 ```
 
 No dependencies; Node 18+.

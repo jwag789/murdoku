@@ -318,6 +318,30 @@ a { color: inherit; }
   box-shadow: 0 0 0 2px var(--sheet), 0 2px 5px -1px rgba(0,0,0,.55);
 }
 .cell.revealed .seat span { animation: pop .45s ease-out; outline: 3px solid var(--accent); }
+
+/* ───────── submitting: each person is ringed in turn ───────── */
+body.checking .grid, body.checking .suspects, body.checking .tools,
+body.checking #hint, body.checking #walk { pointer-events: none; }
+/* the verdict ring sits outside the usual pale halo, so it reads against a
+   token of any colour — a green ring on a green avatar would not */
+.cell.checking .seat span {
+  box-shadow: 0 0 0 2px var(--sheet), 0 0 0 5px var(--ink), 0 2px 6px -1px rgba(0,0,0,.5);
+  animation: beat .42s ease-in-out infinite alternate;
+}
+.cell.right .seat span, .cell.wrong .seat span { animation: pop .3s ease-out; }
+.cell.right .seat span {
+  box-shadow: 0 0 0 2px var(--sheet), 0 0 0 5px var(--good), 0 2px 6px -1px rgba(0,0,0,.5);
+}
+.cell.wrong .seat span {
+  box-shadow: 0 0 0 2px var(--sheet), 0 0 0 5px var(--bad), 0 2px 6px -1px rgba(0,0,0,.5);
+}
+.cell.right .spot, .cell.wrong .spot { opacity: 1; box-shadow: none; }
+.cell.right .spot { background: color-mix(in srgb, var(--good) 15%, transparent); }
+.cell.wrong .spot { background: color-mix(in srgb, var(--bad) 20%, transparent); }
+@keyframes beat { from { transform: scale(1); } to { transform: scale(1.16); } }
+.suspect.checking { box-shadow: 0 0 0 3px var(--ink); }
+.suspect.cleared  { box-shadow: 0 0 0 3px var(--good); }
+.general li.broken { border-left-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
 .cell .notes {
   position: absolute; inset: 3px; display: flex; flex-wrap: wrap;
