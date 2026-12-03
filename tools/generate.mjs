@@ -32,6 +32,13 @@ function rng(seed) {
   };
 }
 const pick = (rnd, arr) => arr[(rnd() * arr.length) | 0];
+/* enough English to keep a job title from reading "Railwaymans" */
+function plural(w) {
+  if (/man$/.test(w)) return w.slice(0, -3) + 'men';
+  if (/(s|x|z|ch|sh)$/.test(w)) return w + 'es';
+  if (/[^aeiou]y$/.test(w)) return w.slice(0, -1) + 'ies';
+  return w + 's';
+}
 function shuffle(rnd, arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -45,10 +52,13 @@ function shuffle(rnd, arr) {
    relations are fine in moderation but a board of nothing but "she was in the
    fifth column" reads like a spreadsheet. Lower rank = preferred. */
 const FAMILY = {
-  onObj: 'object', besideObj: 'object', onlyOneOn: 'object',
-  objInAreaNotBeside: 'object', someoneElseBesideObj: 'object',
+  onObj: 'object', besideObj: 'object', onlyOneOn: 'object', onlyGenderOn: 'object',
+  objInAreaNotBeside: 'object', someoneElseBesideObj: 'object', sitting: 'object',
   area: 'room', areaOr: 'room', alone: 'room', aloneWithSomeone: 'room', corner: 'room',
-  withGender: 'social', dir: 'relation', rowOffset: 'relation', row: 'line', col: 'line'
+  withGender: 'social', sameArea: 'social', aloneWith: 'social',
+  dir: 'relation', rowOffset: 'relation', colOffset: 'relation', colAdjacent: 'relation',
+  offsetSomeoneOn: 'relation', offsetSomeoneBeside: 'relation',
+  row: 'line', col: 'line', lineOneOf: 'line'
 };
 const FAMILY_RANK = { object: 0, room: 1, social: 2, relation: 3, line: 4 };
 const famRank = (cl) => FAMILY_RANK[FAMILY[cl.t]] ?? 2;
@@ -173,17 +183,63 @@ function candidates(puz, sol, rnd) {
     // the murderer announcing "alone with someone" all but names them
     if (here === 2 && ci !== murderer) add({ t: 'aloneWithSomeone', who: ci, area: a });
     if (E.isCorner(puz, i)) add({ t: 'corner', who: ci });
+    else add({ t: 'corner', who: ci, neg: true });
+    // sitting or standing
+    add(E.objDef(puz.objects[i] || '').sit
+      ? { t: 'sitting', who: ci }
+      : { t: 'sitting', who: ci, neg: true });
+    // whichever of their own gender shared the prop they were on
+    if (puz.objects[i]) {
+      const obj = puz.objects[i];
+      const sameG = sol.some((x, k) => k !== ci && puz.objects[x] === obj && puz.chars[k].g === puz.chars[ci].g);
+      const otherG = sol.some((x, k) => k !== ci && puz.objects[x] === obj);
+      if (!sameG && otherG) add({ t: 'onlyGenderOn', who: ci, obj });
+    }
     // lines
     add({ t: 'row', who: ci, r });
     add({ t: 'col', who: ci, c });
+    for (const [axis, v] of [['row', r], ['col', c]]) {
+      if (v === 0 || v === n - 1) add({ t: 'lineOneOf', who: ci, axis, ks: [0, n - 1] });
+      else add({ t: 'lineOneOf', who: ci, axis, ks: [0, n - 1], neg: true });
+      const spare = [...Array(n).keys()].filter(x => x !== v);
+      add({ t: 'lineOneOf', who: ci, axis, ks: [v, pick(rnd, spare)].sort((x, y) => x - y) });
+    }
     // other people
     for (let cj = 0; cj < nc; cj++) {
       if (cj === ci) continue;
       const j = sol[cj], dr = r - ((j / n) | 0), dc = c - (j % n);
       const d = (dr < 0 ? 'N' : 'S') + (dc < 0 ? 'W' : 'E');
-      if (dr !== 0 && dc !== 0) add({ t: 'dir', who: ci, other: cj, d });
-      else add({ t: 'dir', who: ci, other: cj, d: dr !== 0 ? d[0] : d[1] });
+      const same = puz.areaOf[j] === a;
+      if (dr !== 0 && dc !== 0) {
+        add({ t: 'dir', who: ci, other: cj, d });
+        add({ t: 'dir', who: ci, other: cj, d, same });
+      } else {
+        const one = dr !== 0 ? d[0] : d[1];
+        add({ t: 'dir', who: ci, other: cj, d: one });
+        add({ t: 'dir', who: ci, other: cj, d: one, same });
+      }
       if (Math.abs(dr) <= 2 && dr !== 0) add({ t: 'rowOffset', who: ci, other: cj, k: dr });
+      if (Math.abs(dc) <= 3 && dc !== 0) add({ t: 'colOffset', who: ci, other: cj, k: dc });
+      add(Math.abs(dc) === 1
+        ? { t: 'colAdjacent', who: ci, other: cj }
+        : { t: 'colAdjacent', who: ci, other: cj, neg: true });
+      // "he was with Basil" / "she was not with Clara" — but never a sentence
+      // that would hand over the victim's room-mate
+      if (a !== victimArea && puz.areaOf[j] !== victimArea) {
+        add({ t: 'sameArea', who: ci, other: cj, neg: !same });
+        if (same && here === 2) add({ t: 'aloneWith', who: ci, other: cj });
+      } else if (!same) {
+        add({ t: 'sameArea', who: ci, other: cj, neg: true });
+      }
+      // "exactly two columns east of her, someone was beside a statue"
+      for (const [axis, k] of [['row', dr], ['col', dc]]) {
+        if (k === 0 || Math.abs(k) > 3) continue;
+        const off = -k;                   // from ci's square to cj's square
+        if (puz.objects[j]) add({ t: 'offsetSomeoneOn', who: ci, axis, k: off, obj: puz.objects[j] });
+        for (const pr of props) {
+          if (E.besideObj(puz, j, pr)) add({ t: 'offsetSomeoneBeside', who: ci, axis, k: off, obj: pr });
+        }
+      }
     }
     // who else was in the room
     if (a !== victimArea || ci === murderer) {
@@ -212,6 +268,43 @@ function candidates(puz, sol, rnd) {
     if (counts[a] === 0) general.push({ t: 'emptyArea', area: a });
     else if (counts[a] <= 5) general.push({ t: 'countArea', area: a, k: counts[a] });
   });
+  if (counts.every(k => k > 0)) general.push({ t: 'noEmptyArea' });
+
+  // "there was exactly one person beside a table"
+  for (const p of props) {
+    const on = sol.filter(x => puz.objects[x] === p).length;
+    if (on >= 1 && on <= 3) general.push({ t: 'countOn', obj: p, k: on });
+    const by = sol.filter(x => E.besideObj(puz, x, p)).length;
+    if (by >= 1 && by <= 3) general.push({ t: 'countBeside', obj: p, k: by });
+  }
+
+  /* The faction rule the real expert puzzles lean on: the first few names on
+     the list hold a job, and only they were allowed in certain rooms. The cast
+     is already lettered A, B, C… so "everyone from Annika to Edda" is a clean
+     way to name a prefix of it. */
+  const byName = [...Array(nc).keys()].sort((x, y) =>
+    puz.chars[x].name < puz.chars[y].name ? -1 : 1);
+  const [roleName, otherName] = puz.roles || ['Curator', 'Visitor'];
+  const art = (w) => ('AEIOU'.indexOf(w[0]) >= 0 ? 'an' : 'a');
+  const rolePl = (puz.roles && puz.roles[2]) || plural(roleName);
+  for (let m = 2; m <= nc - 2; m++) {
+    const members = byName.slice(0, m);
+    if (members.indexOf(puz.victim) >= 0) continue;          // the victim holds no job
+    const inSet = (k) => members.indexOf(k) >= 0;
+    const only = [], withOne = [];
+    puz.areas.forEach((_, a) => {
+      const here = sol.map((x, k) => [x, k]).filter(([x]) => puz.areaOf[x] === a).map(([, k]) => k);
+      if (here.some(k => !inSet(k))) return;                 // an outsider stood there
+      only.push(a);
+      if (here.length) withOne.push(a);
+    });
+    // it has to shut somebody out, and it cannot shut out the whole board
+    if (!only.length || only.length >= puz.areas.length) continue;
+    const base = { members, areas: only, role: roleName, other_role: otherName,
+                   rolePl, a: art(roleName), b: art(otherName) };
+    general.push({ t: 'roleOnly', ...base });
+    if (withOne.length) general.push({ t: 'roleMin', members, areas: withOne, role: roleName });
+  }
   return { perChar, general: shuffle(rnd, general) };
 }
 
@@ -237,7 +330,7 @@ function attempt(map, seed, cfg) {
 
   const puz = {
     id: map.id, title: map.title, difficulty: map.difficulty, blurb: map.blurb,
-    n, areas, areaOf, objects,
+    n, areas, areaOf, objects, roles: map.roles,
     chars: map.cast.map(([name, g]) => ({ name, g })),
     clues: [], victim: pick(rnd, pairs), solution: sol
   };
@@ -261,6 +354,7 @@ function attempt(map, seed, cfg) {
 
   const chosen = new Map();               // suspect -> [clue, ...]
   const spoken = new Set();               // sentences already on a card
+  const used = new Map();                 // clue shape -> how often it is on the board
   const strength = (cl) => {
     puz.clues = [{ t: 'victim', who: puz.victim }, cl];
     return E.domains(puz)[cl.who].length;
@@ -271,10 +365,14 @@ function attempt(map, seed, cfg) {
       .filter(c => !spoken.has(E.clueText(puz, c)))
       .sort((x, y) => strength(x) - strength(y));
     if (!ranked.length) return bail('no-clue');
-    // take the sharpest handful, then favour the more flavourful family
-    const shortlist = ranked.slice(0, cfg.choice * 3).sort((x, y) => famRank(x) - famRank(y));
+    /* take the sharpest handful, then favour a flavourful family — and one
+       whose shape has not been used yet, so a case is not eight cards all
+       saying "she was beside a ..." */
+    const taste = (c) => famRank(c) * 3 + Math.min(used.get(c.t) || 0, 3);
+    const shortlist = ranked.slice(0, cfg.choice * 3).sort((x, y) => taste(x) - taste(y));
     const got = pick(rnd, shortlist.slice(0, cfg.choice));
     spoken.add(E.clueText(puz, got));
+    used.set(got.t, (used.get(got.t) || 0) + 1);
     chosen.set(ci, [got]);
   }
 
@@ -445,11 +543,11 @@ for (const map of (ONLY ? MAPS.filter(m => m.id === ONLY) : MAPS)) {
 
   // prefer the tidiest card layout: one line each, few general clues
   const lineClues = (p) => p.clues.filter(c => FAMILY[c.t] === 'line').length;
-  const flavour = (p) => new Set(p.clues.map(c => FAMILY[c.t]).filter(Boolean)).size;
+  const flavour = (p) => new Set(p.clues.map(c => c.t)).size;
   found.sort((a, b) =>
     (a.clues.length - b.clues.length) ||
-    (lineClues(a) - lineClues(b)) ||
     (flavour(b) - flavour(a)) ||
+    (lineClues(a) - lineClues(b)) ||
     (a.rounds - b.rounds));
   let best = found[0];
   // only displace a case already in the file if this one reads better

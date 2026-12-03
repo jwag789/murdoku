@@ -51,6 +51,18 @@ Every suspect gets **one clue**, and every clue is true. Each case has exactly o
 arrangement satisfying all of them, and that arrangement can always be reached by
 plain deduction — you never have to guess and backtrack.
 
+### What a clue can say
+
+| | |
+| --- | --- |
+| props | sitting in a chair; beside a shrub; *not* beside the statue; there was a tree in her area and she was not beside it; the only person on a bench; the only man on a stool; not sitting |
+| rooms | in the Gallery; in the Gallery or the Workshop; alone in the Woods; alone with someone; in a corner of his area; *not* in a corner |
+| lines | the second column; the top or the bottom row; *not* in the first or the last column |
+| other people | north-west of Finn; south of Hazel, in a different area; with Basil; *not* with Clara; alone with Mara; exactly two rows north of Ira; exactly three columns west of Edda; his column was next to Dmitri's |
+| someone unnamed | with a woman; someone else in her area was beside a fountain; exactly two columns east of her, someone was beside a statue; exactly one row south of someone on a carpet |
+| general | no area held exactly one person; no area was empty; there was a man and a woman in the Kitchen; exactly two people in the Study; exactly one person beside a table; exactly one person sitting in a chair |
+| factions | everyone from Annika to Edda was a Curator, everyone else a Visitor, and only Curators could be in the Gallery or the Mineral Room — with each of those rooms holding at least one Curator |
+
 ## Controls
 
 | | |

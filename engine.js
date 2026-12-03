@@ -118,12 +118,38 @@
     return k;
   }
 
+  function sitsOn(puz, i) { return !!objDef(puz.objects[i]).sit; }
+  function axisOf(puz, axis, i) { return axis === 'row' ? rowOf(puz, i) : colOf(puz, i); }
+  /* the squares exactly k rows (or columns) away from i that `want` accepts */
+  function offsetCells(puz, axis, k, i, want) {
+    var out = [], N = puz.n * puz.n;
+    for (var y = 0; y < N; y++) {
+      if (y === i || !occupiable(puz, y)) continue;
+      if (axisOf(puz, axis, y) - axisOf(puz, axis, i) !== k) continue;
+      if (want(y)) out.push(y);
+    }
+    return out;
+  }
+  function offsetWant(puz, cl) {
+    return cl.t === 'offsetSomeoneOn'
+      ? function (y) { return puz.objects[y] === cl.obj; }
+      : function (y) { return besideObj(puz, y, cl.obj); };
+  }
+  /* what "on" means for a counting clue: standing on the prop, or next to it */
+  function countTest(puz, cl) {
+    return cl.t === 'countBeside'
+      ? function (i) { return besideObj(puz, i, cl.obj); }
+      : function (i) { return puz.objects[i] === cl.obj; };
+  }
+  function isMember(cl, ci) { return cl.members.indexOf(ci) >= 0; }
+
   /* ---------- clue evaluation ----------
      Clue kinds:
        local  — depends only on the squares of the people it names
        social — depends on who else ended up in the same room */
   var LOCAL = { area: 1, areaOr: 1, besideObj: 1, onObj: 1, row: 1, col: 1,
-                dir: 1, rowOffset: 1, corner: 1, objInAreaNotBeside: 1 };
+                dir: 1, rowOffset: 1, corner: 1, objInAreaNotBeside: 1,
+                lineOneOf: 1, sitting: 1, sameArea: 1, colOffset: 1, colAdjacent: 1 };
 
   function evalClue(puz, cl, pos) {
     var n = puz.n, i = cl.who != null ? pos[cl.who] : -1, j = cl.other != null ? pos[cl.other] : -1;
@@ -135,9 +161,17 @@
       case 'onObj':     return puz.objects[i] === cl.obj;
       case 'row':       return ((i / n) | 0) === cl.r;
       case 'col':       return (i % n) === cl.c;
-      case 'corner':    return isCorner(puz, i);
-      case 'dir':       return DIRTEST[cl.d](((i / n) | 0) - ((j / n) | 0), (i % n) - (j % n));
+      case 'corner':    yes = isCorner(puz, i); break;
+      case 'lineOneOf': yes = cl.ks.indexOf(axisOf(puz, cl.axis, i)) >= 0; break;
+      case 'sitting':   yes = sitsOn(puz, i); break;
+      case 'dir':
+        if (!DIRTEST[cl.d](((i / n) | 0) - ((j / n) | 0), (i % n) - (j % n))) return false;
+        if (cl.same == null) return true;
+        return (puz.areaOf[i] === puz.areaOf[j]) === cl.same;
       case 'rowOffset': return ((i / n) | 0) - ((j / n) | 0) === cl.k;
+      case 'colOffset': return (i % n) - (j % n) === cl.k;
+      case 'colAdjacent': yes = Math.abs((i % n) - (j % n)) === 1; break;
+      case 'sameArea':  yes = puz.areaOf[i] === puz.areaOf[j]; break;
       case 'objInAreaNotBeside':
         return areaHasObj(puz, puz.areaOf[i], cl.obj) && !besideObj(puz, i, cl.obj);
 
@@ -158,6 +192,24 @@
         if (puz.objects[i] !== cl.obj) return false;
         for (k = 0; k < pos.length; k++) if (k !== cl.who && puz.objects[pos[k]] === cl.obj) return false;
         return true;
+      case 'onlyGenderOn':
+        if (puz.objects[i] !== cl.obj) return false;
+        for (k = 0; k < pos.length; k++) {
+          if (k === cl.who) continue;
+          if (puz.chars[k].g === puz.chars[cl.who].g && puz.objects[pos[k]] === cl.obj) return false;
+        }
+        return true;
+      case 'aloneWith':
+        return puz.areaOf[i] === puz.areaOf[j] && headcount(puz, pos, puz.areaOf[i]) === 2;
+      case 'offsetSomeoneOn':
+      case 'offsetSomeoneBeside': {
+        var want = offsetWant(puz, cl);
+        for (k = 0; k < pos.length; k++) {
+          if (k === cl.who || pos[k] < 0) continue;
+          if (axisOf(puz, cl.axis, pos[k]) - axisOf(puz, cl.axis, i) === cl.k && want(pos[k])) return true;
+        }
+        return false;
+      }
 
       case 'noAreaWithOne':
         for (k = 0; k < puz.areas.length; k++) if (headcount(puz, pos, k) === 1) return false;
@@ -172,6 +224,30 @@
       }
       case 'emptyArea': return headcount(puz, pos, cl.area) === 0;
       case 'countArea': return headcount(puz, pos, cl.area) === cl.k;
+      case 'noEmptyArea':
+        for (k = 0; k < puz.areas.length; k++) if (headcount(puz, pos, k) === 0) return false;
+        return true;
+      case 'countOn':
+      case 'countBeside': {
+        var hit = countTest(puz, cl), tally = 0;
+        for (k = 0; k < pos.length; k++) if (hit(pos[k])) tally++;
+        return tally === cl.k;
+      }
+      case 'roleOnly':
+        for (k = 0; k < pos.length; k++) {
+          if (isMember(cl, k)) continue;
+          if (cl.areas.indexOf(puz.areaOf[pos[k]]) >= 0) return false;
+        }
+        return true;
+      case 'roleMin':
+        for (var ai = 0; ai < cl.areas.length; ai++) {
+          var seen = false;
+          for (k = 0; k < pos.length; k++) {
+            if (isMember(cl, k) && puz.areaOf[pos[k]] === cl.areas[ai]) { seen = true; break; }
+          }
+          if (!seen) return false;
+        }
+        return true;
       default: throw new Error('unknown clue ' + cl.t);
     }
     return cl.neg ? !yes : yes;
@@ -195,6 +271,28 @@
     return w + ' ' + what;
   }
   var NUMWORD = ['nobody', 'one person', 'two people', 'three people', 'four people', 'five people'];
+  var COUNTWORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+  /* "the top or the bottom row" reads better than "the top row or the bottom row" */
+  function lineWord(k, n, what) {
+    if (k === 0) return what === 'row' ? 'top' : 'first';
+    if (k === n - 1) return what === 'row' ? 'bottom' : 'last';
+    return ['first', 'second', 'third', 'fourth', 'fifth', 'sixth',
+            'seventh', 'eighth', 'ninth', 'tenth'][k];
+  }
+  function joinWords(list, word) {
+    if (list.length === 1) return list[0];
+    return list.slice(0, -1).join(', ') + ' ' + (word || 'or') + ' ' + list[list.length - 1];
+  }
+  function areaList(puz, areas, word) {
+    return joinWords(areas.map(function (a) { return 'the ' + puz.areas[a]; }), word);
+  }
+  function countPhrase(puz, cl) {
+    return cl.t === 'countBeside' ? 'beside ' + objDef(cl.obj).label : objDef(cl.obj).sit;
+  }
+  function stepsAway(k, axis) {
+    var m = Math.abs(k);
+    return (m === 1 ? 'one ' + axis : (COUNTWORD[m] || m) + ' ' + axis + 's');
+  }
 
   function clueText(puz, cl) {
     var S = cl.who != null ? He(puz, cl.who) : '', p = cl.who != null ? his(puz, cl.who) : '';
@@ -206,10 +304,23 @@
       case 'onObj':     return S + ' was ' + objDef(cl.obj).sit + '.';
       case 'row':       return S + ' was in the ' + ordinal(cl.r, puz.n, 'row') + '.';
       case 'col':       return S + ' was in the ' + ordinal(cl.c, puz.n, 'column') + '.';
-      case 'corner':    return S + ' was in a corner of ' + p + ' area.';
-      case 'dir':       return S + ' was ' + DIRNAME[cl.d] + ' of ' + puz.chars[cl.other].name + '.';
-      case 'rowOffset': return S + ' was exactly ' + (Math.abs(cl.k) === 1 ? 'one row' : Math.abs(cl.k) + ' rows') +
+      case 'corner':    return S + ' was' + not + ' in a corner of ' + p + ' area.';
+      case 'lineOneOf': {
+        var words = cl.ks.map(function (x) { return lineWord(x, puz.n, cl.axis); });
+        return S + ' was' + not + ' in the ' +
+          joinWords(words, 'or').replace(/ or /g, ' or the ') + ' ' +
+          (cl.axis === 'row' ? 'row' : 'column') + '.';
+      }
+      case 'sitting':   return S + ' was' + not + ' sitting.';
+      case 'dir':       return S + ' was ' + DIRNAME[cl.d] + ' of ' + puz.chars[cl.other].name +
+                               (cl.same == null ? '' : cl.same ? ', in the same area' : ', in a different area') + '.';
+      case 'rowOffset': return S + ' was exactly ' + stepsAway(cl.k, 'row') +
                                ' ' + (cl.k < 0 ? 'north' : 'south') + ' of ' + puz.chars[cl.other].name + '.';
+      case 'colOffset': return S + ' was exactly ' + stepsAway(cl.k, 'column') +
+                               ' ' + (cl.k < 0 ? 'west' : 'east') + ' of ' + puz.chars[cl.other].name + '.';
+      case 'colAdjacent': return (cl.who != null && puz.chars[cl.who].g === 'f' ? 'Her' : 'His') +
+                               ' column was' + not + ' next to ' + puz.chars[cl.other].name + '\u2019s column.';
+      case 'sameArea':  return S + ' was' + not + ' with ' + puz.chars[cl.other].name + '.';
       case 'objInAreaNotBeside': {
         var o = objDef(cl.obj);
         return 'There ' + (o.pl ? 'were ' : 'was ') + o.label + ' in ' + p + ' area. ' +
@@ -222,16 +333,52 @@
       case 'someoneElseBesideObj':
         return 'Someone else was beside ' + objDef(cl.obj).label + ' in ' + p + ' area.';
       case 'onlyOneOn': return S + ' was the only person ' + objDef(cl.obj).sit + '.';
+      case 'onlyGenderOn': return S + ' was the only ' + (puz.chars[cl.who].g === 'f' ? 'woman' : 'man') +
+                               ' ' + objDef(cl.obj).sit + '.';
+      case 'aloneWith': return S + ' was alone with ' + puz.chars[cl.other].name + '.';
+      case 'offsetSomeoneOn':
+      case 'offsetSomeoneBeside': {
+        var what = cl.t === 'offsetSomeoneOn' ? objDef(cl.obj).sit : 'beside ' + objDef(cl.obj).label;
+        if (cl.axis === 'col') {
+          return 'Exactly ' + stepsAway(cl.k, 'column') + ' ' + (cl.k < 0 ? 'west' : 'east') +
+            ' of ' + (puz.chars[cl.who].g === 'f' ? 'her' : 'him') + ', someone was ' + what + '.';
+        }
+        /* cl.k runs from this suspect to the other one, so the direction this
+           suspect is seen from there is the other way about */
+        return S + ' was exactly ' + stepsAway(cl.k, 'row') + ' ' + (cl.k < 0 ? 'south' : 'north') +
+          ' of someone ' + what + '.';
+      }
       case 'noAreaWithOne': return 'No area contained exactly one person.';
       case 'manAndWomanIn': return 'There was a man and a woman ' + inArea(puz, cl.area) + '.';
       case 'emptyArea': return 'Nobody was ' + inArea(puz, cl.area) + '.';
       case 'countArea': return 'There ' + (cl.k === 1 ? 'was ' : 'were ') + NUMWORD[cl.k] + ' ' + inArea(puz, cl.area) + '.';
+      case 'noEmptyArea': return 'No area was empty.';
+      case 'countOn':
+      case 'countBeside':
+        return 'There ' + (cl.k === 1 ? 'was ' : 'were ') + 'exactly ' + NUMWORD[cl.k] +
+          ' ' + countPhrase(puz, cl) + '.';
+      case 'roleOnly': {
+        var names = cl.members.map(function (m) { return puz.chars[m].name; });
+        var who = names.length === 1 ? names[0] + ' was'
+          : 'Everyone from ' + names[0] + ' to ' + names[names.length - 1] + ' was';
+        return who + ' ' + cl.a + ' ' + cl.role + '. Everyone else was ' + cl.b + ' ' +
+          cl.other_role + '. Only ' + (cl.rolePl || cl.role + 's') + ' could be in ' +
+          areaList(puz, cl.areas, 'or') + '.';
+      }
+      case 'roleMin': {
+        var where = areaList(puz, cl.areas, 'and');
+        return (cl.areas.length === 1
+          ? where.charAt(0).toUpperCase() + where.slice(1) + ' held'
+          : 'Each of ' + where + ' held') + ' at least one ' + cl.role + '.';
+      }
       default: return '?';
     }
   }
 
   /* ---------- what a clue says about one square on its own ---------- */
   function unaryAllows(puz, cl, ci, i) {
+    /* the faction rule speaks about everyone, not about one named suspect */
+    if (cl.t === 'roleOnly') return isMember(cl, ci) || cl.areas.indexOf(puz.areaOf[i]) < 0;
     if (cl.who !== ci) return true;
     var yes;
     switch (cl.t) {
@@ -239,10 +386,17 @@
       case 'areaOr':    return cl.areas.indexOf(puz.areaOf[i]) >= 0;
       case 'besideObj': yes = besideObj(puz, i, cl.obj); break;
       case 'onObj':     return puz.objects[i] === cl.obj;
-      case 'onlyOneOn': return puz.objects[i] === cl.obj;
+      case 'onlyOneOn':
+      case 'onlyGenderOn': return puz.objects[i] === cl.obj;
       case 'row':       return rowOf(puz, i) === cl.r;
       case 'col':       return colOf(puz, i) === cl.c;
-      case 'corner':    return isCorner(puz, i);
+      case 'corner':    yes = isCorner(puz, i); break;
+      case 'lineOneOf': yes = cl.ks.indexOf(axisOf(puz, cl.axis, i)) >= 0; break;
+      case 'sitting':   yes = sitsOn(puz, i); break;
+      case 'offsetSomeoneOn':
+      case 'offsetSomeoneBeside':
+        /* nobody can stand where the clue's partner square does not exist */
+        return offsetCells(puz, cl.axis, cl.k, i, offsetWant(puz, cl)).length > 0;
       case 'alone':
       case 'aloneWithSomeone': return puz.areaOf[i] === cl.area;
       case 'objInAreaNotBeside':
@@ -293,6 +447,116 @@
       if (all) must++;
     }
     return { can: can, must: must };
+  }
+
+  /* ---------- clue shapes that read more than one person's domain ----------
+     Shared by the plain solver and the explaining one. `cut(ci, fn, reason)`
+     keeps only the squares fn likes; ctx.dead flags a contradiction. The plain
+     solver throws the reason away, the explaining one keeps it. */
+  function extraRules(puz, doms, ctx, cut) {
+    var nc = puz.chars.length, clues = puz.clues;
+
+    /* somebody has to be in there — if only one person still can, it is them */
+    function needSomeone(cands, area, reason) {
+      if (!cands.length) { ctx.dead = true; return; }
+      if (cands.length !== 1) return;
+      cut(cands[0], function (x) { return puz.areaOf[x] === area; }, reason);
+    }
+    function canReach(ci, area) {
+      return doms[ci].some(function (x) { return puz.areaOf[x] === area; });
+    }
+
+    clues.forEach(function (c) {
+      if (ctx.dead) return;
+      var txt = c.text || clueText(puz, c), q = '"' + txt + '"';
+      var ci, ar, cands;
+
+      if (c.t === 'withGender' || c.t === 'someoneElseBesideObj') {
+        cut(c.who, function (x) { return areaBounds(puz, doms, puz.areaOf[x]).can >= 2; },
+          q + ' needs a room that can hold two.');
+
+      } else if (c.t === 'aloneWith') {
+        /* the two of them and nobody else, so their room cannot already be
+           forced to hold a third */
+        [c.who, c.other].forEach(function (w) {
+          cut(w, function (x) { return areaBounds(puz, doms, puz.areaOf[x]).must <= 2; },
+            q + ' needs a room that holds just the two of them.');
+        });
+
+      } else if (c.t === 'onlyOneOn' || c.t === 'onlyGenderOn') {
+        for (ci = 0; ci < nc; ci++) {
+          if (ci === c.who) continue;
+          if (c.t === 'onlyGenderOn' && puz.chars[ci].g !== puz.chars[c.who].g) continue;
+          (function (obj) {
+            cut(ci, function (x) { return puz.objects[x] !== obj; },
+              q + ' keeps everybody else off ' + objDef(obj).label + '.');
+          })(c.obj);
+        }
+
+      } else if (c.t === 'manAndWomanIn') {
+        ['m', 'f'].forEach(function (g) {
+          if (ctx.dead) return;
+          var who = [];
+          for (var cj = 0; cj < nc; cj++) {
+            if (puz.chars[cj].g === g && canReach(cj, c.area)) who.push(cj);
+          }
+          needSomeone(who, c.area, q + ' needs ' + (g === 'm' ? 'a man' : 'a woman') +
+            ' there, and ' + (who.length === 1 ? puz.chars[who[0]].name : 'nobody else') +
+            ' is the only one left who can be.');
+        });
+
+      } else if (c.t === 'offsetSomeoneOn' || c.t === 'offsetSomeoneBeside') {
+        (function (want) {
+          cut(c.who, function (x) {
+            return offsetCells(puz, c.axis, c.k, x, want).some(function (y) {
+              for (var m = 0; m < nc; m++) if (m !== c.who && doms[m].indexOf(y) >= 0) return true;
+              return false;
+            });
+          }, q + ' needs somebody free to stand on one of those squares.');
+        })(offsetWant(puz, c));
+
+      } else if (c.t === 'countOn' || c.t === 'countBeside') {
+        (function (hit) {
+          var can = [], must = 0;
+          for (var cj = 0; cj < nc; cj++) {
+            if (doms[cj].some(hit)) can.push(cj);
+            if (doms[cj].length && doms[cj].every(hit)) must++;
+          }
+          if (can.length < c.k || must > c.k) { ctx.dead = true; return; }
+          if (must === c.k) {
+            for (var ck = 0; ck < nc; ck++) {
+              if (doms[ck].length && doms[ck].every(hit)) continue;
+              cut(ck, function (x) { return !hit(x); },
+                q + ' is already accounted for, so nobody else was.');
+            }
+          } else if (can.length === c.k) {
+            can.forEach(function (w) {
+              cut(w, hit, q + ', and only ' + COUNTWORD[can.length] + ' of them could be.');
+            });
+          }
+        })(countTest(puz, c));
+
+      } else if (c.t === 'noEmptyArea') {
+        for (ar = 0; ar < puz.areas.length && !ctx.dead; ar++) {
+          cands = [];
+          for (ci = 0; ci < nc; ci++) if (canReach(ci, ar)) cands.push(ci);
+          needSomeone(cands, ar, 'Every area had somebody in it, and ' +
+            (cands.length === 1 ? puz.chars[cands[0]].name : 'nobody') +
+            ' is the only one who can be ' + inArea(puz, ar) + '.');
+        }
+
+      } else if (c.t === 'roleMin') {
+        for (ar = 0; ar < c.areas.length && !ctx.dead; ar++) {
+          (function (area) {
+            var who = [];
+            for (var cj = 0; cj < nc; cj++) if (isMember(c, cj) && canReach(cj, area)) who.push(cj);
+            needSomeone(who, area, q + ' and ' +
+              (who.length === 1 ? puz.chars[who[0]].name : 'no ' + c.role) +
+              ' is the only ' + c.role + ' who can be ' + inArea(puz, area) + '.');
+          })(c.areas[ar]);
+        }
+      }
+    });
   }
 
   /* ---------- deduction-only solver ----------
@@ -409,42 +673,10 @@
       }
       if (dead) break;
 
-      /* "he was with a man / a woman / someone else" → not a room for one */
-      clues.forEach(function (c) {
-        if (dead) return;
-        if (c.t !== 'withGender' && c.t !== 'someoneElseBesideObj') return;
-        keep(c.who, function (x) {
-          var bb = areaBounds(puz, doms, puz.areaOf[x]);
-          return bb.can >= 2;
-        });
-      });
-      if (dead) break;
-
-      /* "the only person sitting in a chair" → everyone else is off the chairs */
-      clues.forEach(function (c) {
-        if (dead || c.t !== 'onlyOneOn') return;
-        for (var ci6 = 0; ci6 < nc; ci6++) {
-          if (ci6 === c.who) continue;
-          keep(ci6, function (x) { return puz.objects[x] !== c.obj; });
-        }
-      });
-      if (dead) break;
-
-      /* a man and a woman were in there: if only one of a gender can be, they are */
-      clues.forEach(function (c) {
-        if (dead || c.t !== 'manAndWomanIn') return;
-        ['m', 'f'].forEach(function (g) {
-          var who = -1, many = false;
-          for (var ci7 = 0; ci7 < nc; ci7++) {
-            if (puz.chars[ci7].g !== g) continue;
-            if (!doms[ci7].some(function (x) { return puz.areaOf[x] === c.area; })) continue;
-            if (who >= 0) { many = true; break; }
-            who = ci7;
-          }
-          if (!many && who >= 0) keep(who, function (x) { return puz.areaOf[x] === c.area; });
-          if (!many && who < 0) dead = true;
-        });
-      });
+      /* everything that needs more than one person's domain */
+      var ctx = { dead: dead };
+      extraRules(puz, doms, ctx, function (ci8, fn) { keep(ci8, fn); if (dead) ctx.dead = true; });
+      if (ctx.dead) dead = true;
     }
 
     var solved = !dead && doms.every(function (d) { return d.length === 1; });
@@ -741,42 +973,14 @@
       }
     }
 
-    /* the remaining clue shapes */
+    /* the remaining clue shapes, shared with the plain solver */
     function ruleExtras() {
-      clues.forEach(function (c) {
-        if (dead) return;
-        var txt = c.text || clueText(puz, c);
-        if (c.t === 'withGender' || c.t === 'someoneElseBesideObj') {
-          cut(c.who, function (x) {
-            return areaBounds(puz, doms, puz.areaOf[x]).can >= 2;
-          }, '"' + txt + '" needs a room that can hold two.');
-        }
-        if (c.t === 'onlyOneOn') {
-          for (var ci = 0; ci < nc; ci++) {
-            if (ci === c.who) continue;
-            (function (obj) {
-              cut(ci, function (x) { return puz.objects[x] !== obj; },
-                '"' + txt + '" keeps everybody else off ' + objDef(obj).label + '.');
-            })(c.obj);
-          }
-        }
-        if (c.t === 'manAndWomanIn') {
-          ['m', 'f'].forEach(function (g) {
-            var who = -1, many = false;
-            for (var cj = 0; cj < nc; cj++) {
-              if (puz.chars[cj].g !== g) continue;
-              if (!doms[cj].some(function (x) { return puz.areaOf[x] === c.area; })) continue;
-              if (who >= 0) { many = true; break; }
-              who = cj;
-            }
-            if (many) return;
-            if (who < 0) { dead = true; return; }
-            cut(who, function (x) { return puz.areaOf[x] === c.area; },
-              '"' + txt + '" needs ' + (g === 'm' ? 'a man' : 'a woman') + ' there, and ' +
-              puz.chars[who].name + ' is the only one left who can be.');
-          });
-        }
+      var ctx = { dead: dead };
+      extraRules(puz, doms, ctx, function (ci, fn, reason) {
+        cut(ci, fn, reason);
+        if (dead) ctx.dead = true;
       });
+      if (ctx.dead) dead = true;
     }
 
     if (placed) {

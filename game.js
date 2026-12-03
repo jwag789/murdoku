@@ -211,6 +211,7 @@
     $('#back').hidden = false; $('#clock').hidden = false;
     $('#case-title').textContent = L.title;
     $('#case-size').textContent = L.difficulty + ' · ' + L.n + '×' + L.n;
+    litClue = -1;
     buildGrid(); buildSuspects(); buildGeneral(); clearReason();
     setMode('place'); paint(); startClock();
     say('');
@@ -269,6 +270,7 @@
         '<circle class="track" cx="18" cy="18" r="15"/>' +
         '<circle class="fill" cx="18" cy="18" r="15"/></svg>';
       b.appendChild(ring);
+      b.appendChild(el('span', 'spot'));
       b.appendChild(el('span', 'notes'));
       b.appendChild(el('span', 'ruled'));
       b.appendChild(el('span', 'seat'));
@@ -328,7 +330,7 @@
   }
 
   function paint() {
-    var n = L.n;
+    var n = L.n, on = litSet();
     for (var i = 0; i < n * n; i++) {
       var b = cells[i], ci = st.seat[i];
       var seat = b.querySelector('.seat'), notes = b.querySelector('.notes'), ruled = b.querySelector('.ruled');
@@ -349,7 +351,14 @@
       }
       ruled.className = 'ruled' + ((ci < 0 && st.ruled[i]) ? ' on' : '');
       b.classList.remove('flag', 'wrong');
+      b.classList.toggle('spotted', !!(on && on[i]));
     }
+    /* a whole room lit square by square is a wall of rings; past a handful
+       the wash alone says it */
+    $('#grid').classList.toggle('wide-spot', !!on && Object.keys(on).length > 12);
+    [].forEach.call(document.querySelectorAll('.cl'), function (tag) {
+      tag.classList.toggle('on', +tag.dataset.q === litClue);
+    });
     var seated = st.seat.filter(function (x) { return x >= 0; }).length;
     $('#submit').disabled = seated !== L.chars.length;
     $('#submit-note').textContent = seated === L.chars.length ? 'name the murderer' : 'place everyone first';
@@ -362,6 +371,68 @@
     });
     persist();
   }
+
+  /* ───────── a clue lights up what it names ─────────
+     "She was beside a desk" is only useful once you can see where the desks
+     are, so clicking the sentence marks them on the board. */
+  var litClue = -1;
+  function lightCells(cl) {
+    var n = L.n, N = n * n, out = [], areas = null, i;
+    function sweep(test) { for (i = 0; i < N; i++) if (test(i)) out.push(i); }
+    switch (cl.t) {
+      case 'besideObj': case 'onObj': case 'onlyOneOn': case 'onlyGenderOn':
+      case 'objInAreaNotBeside': case 'someoneElseBesideObj':
+      case 'countOn': case 'countBeside':
+      case 'offsetSomeoneOn': case 'offsetSomeoneBeside':
+        sweep(function (x) { return L.objects[x] === cl.obj; });
+        break;
+      case 'area': case 'alone': case 'aloneWithSomeone': case 'emptyArea':
+      case 'countArea': case 'manAndWomanIn':
+        areas = [cl.area]; break;
+      case 'areaOr': case 'roleOnly': case 'roleMin':
+        areas = cl.areas; break;
+      case 'row': sweep(function (x) { return ((x / n) | 0) === cl.r; }); break;
+      case 'col': sweep(function (x) { return (x % n) === cl.c; }); break;
+      case 'lineOneOf':
+        sweep(function (x) {
+          return cl.ks.indexOf(cl.axis === 'row' ? (x / n) | 0 : x % n) >= 0;
+        });
+        break;
+      case 'sitting': sweep(function (x) { return !!L.objects[x] && E.occupiable(L, x); }); break;
+      case 'corner':  sweep(E.isCorner.bind(null, L)); break;
+      case 'noAreaWithOne': case 'noEmptyArea':
+        areas = L.areas.map(function (_, a) { return a; }); break;
+      default: break;
+    }
+    if (areas) sweep(function (x) { return areas.indexOf(L.areaOf[x]) >= 0; });
+    // a clue that names somebody also points at wherever that person is sitting
+    if (cl.other != null) {
+      var at = st.seat.indexOf(cl.other);
+      if (at >= 0 && out.indexOf(at) < 0) out.push(at);
+    }
+    return out;
+  }
+  function litSet() {
+    if (litClue < 0 || !L.clues[litClue]) return null;
+    var on = {};
+    lightCells(L.clues[litClue]).forEach(function (x) { on[x] = 1; });
+    return on;
+  }
+  /* each sentence is its own clickable chip so a two-clue card can light
+     one line at a time */
+  function clueTags(host, list) {
+    host.textContent = '';
+    list.forEach(function (c) {
+      var q = L.clues.indexOf(c);
+      var tag = el('span', 'cl');
+      tag.dataset.q = q;
+      tag.innerHTML = decorate(L, c.text);
+      if (lightCells(c).length) tag.classList.add('live');
+      host.appendChild(tag);
+      host.appendChild(document.createTextNode(' '));
+    });
+  }
+  function toggleLit(q) { litClue = (litClue === q ? -1 : q); paint(); }
 
   /* ───────── suspect cards ───────── */
   function buildSuspects() {
@@ -384,10 +455,18 @@
       body.appendChild(nm);
       var mine = L.clues.filter(function (c) { return c.who === ci; });
       var clue = el('div', 'clue');
-      clue.innerHTML = mine.map(function (c) { return decorate(L, c.text); }).join(' ');
+      clueTags(clue, mine);
       body.appendChild(clue);
       card.appendChild(body);
-      card.onclick = function () {
+      card.onclick = function (ev) {
+        var tag = ev.target.closest ? ev.target.closest('.cl') : null;
+        if (tag) {
+          // reading a clue should not cost you the suspect you had selected
+          if (st.sel !== ci) { st.sel = ci; setMode('place'); }
+          toggleLit(+tag.dataset.q);
+          return;
+        }
+        litClue = -1;
         st.sel = (st.sel === ci ? -1 : ci);
         if (st.sel >= 0 && st.mode !== 'place') setMode('place');
         paint();
@@ -400,7 +479,10 @@
     $('#general-wrap').hidden = !gen.length;
     var ul = $('#general-clues'); ul.textContent = '';
     gen.forEach(function (c) {
-      var li = el('li'); li.innerHTML = decorate(L, c.text); ul.appendChild(li);
+      var li = el('li');
+      clueTags(li, [c]);
+      li.onclick = function () { toggleLit(L.clues.indexOf(c)); };
+      ul.appendChild(li);
     });
   }
 

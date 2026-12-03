@@ -3,6 +3,7 @@
 export const MAPS = [
   {
     id: 'bakery',
+    roles: ['Baker', 'Customer'],
     title: 'Trouble at the Bakery',
     difficulty: 'easy',
     blurb: 'The morning bake was ruined. So was {victim}.',
@@ -23,6 +24,7 @@ export const MAPS = [
   },
   {
     id: 'campsite',
+    roles: ['Scout', 'Visitor'],
     title: 'The Campsite',
     difficulty: 'easy',
     blurb: 'Six friends, one lake, and {victim} never coming back to the fire.',
@@ -44,6 +46,7 @@ export const MAPS = [
 
   {
     id: 'dinner-party',
+    roles: ['Resident', 'Guest'],
     title: 'Death at the Dinner Party',
     difficulty: 'medium',
     blurb: 'The soup course was served. The fish course never was.',
@@ -68,6 +71,7 @@ export const MAPS = [
   },
   {
     id: 'walled-garden',
+    roles: ['Gardener', 'Visitor'],
     title: 'The Walled Garden',
     difficulty: 'medium',
     blurb: 'Eight gardeners, one prize marrow, and {victim} face-down among them.',
@@ -91,6 +95,7 @@ export const MAPS = [
   },
   {
     id: 'wexford',
+    roles: ['Railwayman', 'Passenger'],
     title: 'Last Train to Wexford',
     difficulty: 'medium',
     blurb: 'The 11:42 was delayed. One passenger was delayed permanently.',
@@ -115,6 +120,7 @@ export const MAPS = [
   },
   {
     id: 'rooftop-pool',
+    roles: ['Member', 'Guest'],
     title: 'The Rooftop Pool',
     difficulty: 'medium',
     blurb: 'Thirty floors up, and someone finally cooled off for good.',
@@ -138,6 +144,7 @@ export const MAPS = [
   },
   {
     id: 'observatory',
+    roles: ['Astronomer', 'Visitor'],
     title: 'Midnight at the Observatory',
     difficulty: 'medium',
     blurb: 'They came to watch the eclipse. Someone watched something else.',
@@ -162,6 +169,7 @@ export const MAPS = [
   },
   {
     id: 'ski-lodge',
+    roles: ['Instructor', 'Guest'],
     title: 'The Ski Lodge',
     difficulty: 'medium',
     blurb: 'Snowed in since Tuesday. Down one guest \u2014 {victim} \u2014 since Wednesday.',
@@ -186,6 +194,7 @@ export const MAPS = [
   },
   {
     id: 'opera-house',
+    roles: ['Performer', 'Patron'],
     title: 'Interval at the Opera',
     difficulty: 'hard',
     blurb: 'The second act never began. {victim} was found before the curtain.',
@@ -213,6 +222,7 @@ export const MAPS = [
   },
   {
     id: 'night-ferry',
+    roles: ['Deckhand', 'Passenger'],
     title: 'The Night Ferry',
     difficulty: 'hard',
     blurb: 'Ten passengers boarded at dusk. {victim} did not walk off at dawn.',
@@ -240,6 +250,7 @@ export const MAPS = [
   },
   {
     id: 'museum',
+    roles: ['Curator', 'Visitor'],
     title: 'Closing Time at the Museum',
     difficulty: 'hard',
     blurb: 'The alarm was never raised. {victim} was found under the great skeleton.',
