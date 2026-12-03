@@ -14,6 +14,7 @@
   --shadow: 0 1px 0 rgba(36,31,26,.18), 0 8px 24px -14px rgba(36,31,26,.5);
   --area-s: 46%;
   --area-l: 86%;
+  --block-l: 75%;
   --radius: 10px;
   --cell: clamp(32px, 6.4vmin, 56px);
 
@@ -51,6 +52,7 @@
   --shadow: 0 1px 0 rgba(0,0,0,.4), 0 10px 26px -16px #000;
   --area-s: 26%;
   --area-l: 27%;
+  --block-l: 19%;
 
   --sheet: #201e26;
   --mark: #f3efe7;
@@ -296,7 +298,14 @@ a { color: inherit; }
 
 /* the wash sits under the grain so a lawn stays a lawn whatever hue the room
    drew, the way the real plans colour their yards */
-.cell.blocked { cursor: default; }
+/* scenery nobody can stand on sits a shade darker than the floor around it,
+   still in the room's own colour, so the free squares read at a glance;
+   chairs, benches and rugs stay floor-bright because they can be occupied */
+.cell.blocked {
+  cursor: default;
+  background: hsl(var(--h) calc(var(--area-s) * .8) var(--block-l));
+  box-shadow: inset 0 0 0 1px rgba(36,31,26,.10);
+}
 .cell .obj {
   position: absolute; inset: 9%; display: grid; place-items: center;
   pointer-events: none;
