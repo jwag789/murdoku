@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Murdoku</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>&#128269;</text></svg>">
+<link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+
+<header class="topbar">
+  <button id="back" class="icon-btn" title="Back to the case files" hidden>&#8592;</button>
+  <div class="brand">MURD<span class="brand-dot">&#9679;</span>KU</div>
+  <div class="case-line">
+    <span id="case-title"></span>
+    <span id="case-size" class="chip"></span>
+  </div>
+  <div class="spacer"></div>
+  <div id="clock" class="clock" hidden>0:00</div>
+  <button id="theme" class="icon-btn" title="Light / dark">&#9681;</button>
+  <button id="help" class="icon-btn" title="How to play">?</button>
+</header>
+
+<!-- ───────────── case files ───────────── -->
+<main id="menu" class="menu">
+  <h1>Select a case</h1>
+  <p class="lede">Sudoku, but somebody dies. Place every suspect on the crime scene &mdash;
+     one per row, one per column &mdash; and the room where the victim is <em>not</em> alone
+     will hold the murderer.</p>
+  <div class="filters" id="filters"></div>
+  <div id="case-grid" class="case-grid"></div>
+  <p class="foot">An homage to <a href="https://murdoku.com" target="_blank" rel="noopener">Murdoku by Manuel Garand</a>.
+     This is a separate, independently built implementation with its own cases.</p>
+</main>
+
+<!-- ───────────── the board ───────────── -->
+<main id="game" class="game" hidden>
+  <aside class="panel panel-left">
+    <section id="general-wrap" class="general" hidden>
+      <h2>General clues</h2>
+      <ul id="general-clues"></ul>
+    </section>
+    <h2>Suspects</h2>
+    <p class="hint-line">Click a suspect, then <b>press&nbsp;&amp;&nbsp;hold</b> a square to place them.
+       A quick click leaves a pencil note.</p>
+    <div id="suspects" class="suspects"></div>
+  </aside>
+
+  <section class="board-wrap">
+    <div id="board-frame" class="board-frame">
+      <div class="ruler-corner"></div>
+      <div id="ruler-cols" class="ruler cols"></div>
+      <div id="ruler-rows" class="ruler rows"></div>
+      <div id="board-stage" class="board-stage">
+        <div id="grid" class="grid"></div>
+        <div id="labels" class="labels"></div>
+      </div>
+    </div>
+    <p id="status" class="status"></p>
+    <div id="reason" class="reason" hidden>
+      <h3 id="reason-head"></h3>
+      <ol id="reason-lines"></ol>
+      <div class="reason-actions">
+        <button id="reason-place" class="btn btn-primary btn-sm">Place them</button>
+        <button id="reason-hide" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel panel-right">
+    <h2>Tools</h2>
+    <div class="tools">
+      <button id="tool-x" class="tool" data-tip="Rule out&#10;Mark squares nobody can be on">&#10005;<small>rule out</small></button>
+      <button id="tool-erase" class="tool" data-tip="Erase&#10;Click a square to clear it, hold to clear the board">&#9003;<small>erase &middot; hold to reset</small></button>
+      <button id="undo" class="tool" data-tip="Undo&#10;Step back one move">&#8630;<small>undo</small></button>
+    </div>
+    <label class="switch"><input type="checkbox" id="autox" checked> Auto rule-out row &amp; column</label>
+    <div class="actions">
+      <button id="hint" class="btn btn-ghost">&#128161; Hint</button>
+      <button id="walk" class="btn btn-ghost">&#129504; Walk me through it</button>
+      <button id="submit" class="btn btn-primary" disabled>Submit<small id="submit-note">place everyone first</small></button>
+    </div>
+  </aside>
+</main>
+
+<!-- ───────────── overlays ───────────── -->
+<div id="help-modal" class="modal" hidden>
+  <div class="sheet">
+    <button class="close" data-close>&#10005;</button>
+    <h2>How to play</h2>
+    <h3>Goal</h3>
+    <p>Work out exactly where every character stood. The victim was <b>alone with the murderer</b> &mdash;
+       so once the board is right, whoever shares the victim's room did it.</p>
+    <h3>Rules</h3>
+    <ul>
+      <li>Exactly <b>one person per row</b> and <b>one per column</b>.</li>
+      <li>People cannot stand on scenery such as trees, tables or boulders. They <em>can</em> be on
+          things made for it &mdash; chairs, benches, carpets, boats, loungers.</li>
+      <li>Every clue on a suspect's card is true.</li>
+      <li>Suspects are named <b>alphabetically</b> &mdash; A, B, C down the panel &mdash;
+          so an initial on the board is never ambiguous. The <b>victim's name starts with V</b>
+          and their card sits last.</li>
+    </ul>
+    <h3>Wording</h3>
+    <dl class="glossary">
+      <dt>beside</dt><dd>Directly above, below, left or right &mdash; <b>and in the same room</b>.</dd>
+      <dt>alone in the Kitchen</dt><dd>They were in the Kitchen and nobody else was.</dd>
+      <dt>alone with someone in the Hall</dt><dd>They were in the Hall and exactly one other person was too.</dd>
+      <dt>with a man / a woman</dt><dd>At least one other person of that gender shared their room.</dd>
+      <dt>north / south / east / west of X</dt><dd>Any square above / below / right of / left of X. Diagonals combine the two.</dd>
+      <dt>exactly one row north of X</dt><dd>One row up, any column.</dd>
+      <dt>a corner of their area</dt><dd>A square where two walls of that room meet.</dd>
+      <dt>the only person on a chair</dt><dd>They were on one, and nobody else was on any.</dd>
+      <dt>in the Library or the Archive</dt><dd>One of the two &mdash; the clue does not say which.</dd>
+      <dt>there was a box in their area</dt><dd>That room contains a box somewhere; the rest of the clue says more.</dd>
+      <dt>No area contained exactly one person</dt><dd>Every room held nobody, or two or more.</dd>
+    </dl>
+    <h3>Controls</h3>
+    <ul>
+      <li><b>Click a suspect</b> to select them.</li>
+      <li><b>Press &amp; hold</b> a square (or shift-click, or double-click) to place them.</li>
+      <li><b>Click</b> a square for a small pencil note; drag to paint notes.</li>
+      <li><b>Right-click</b> or the <b>&#10005;</b> tool to rule a square out.</li>
+      <li>Hold the <b>erase</b> button to wipe the whole board.</li>
+    </ul>
+    <h3>When you are stuck</h3>
+    <ul>
+      <li>Squares are named by <b>column letter and row number</b> &mdash; B6 is column B, row 6.</li>
+      <li><b>Hint</b> works out the next thing that follows from the board as it stands and
+          <em>shows you the reasoning</em>: which squares the card allows, and what rules each
+          of the others out. It only places the suspect if you press <b>Place them</b>.</li>
+      <li><b>Walk me through it</b> lays out the whole chain from the start, one deduction at
+          a time. Every case can be solved this way &mdash; no case ever needs a guess.</li>
+    </ul>
+  </div>
+</div>
+
+<div id="walk-modal" class="modal" hidden>
+  <div class="sheet">
+    <button class="close" data-close>&#10005;</button>
+    <h2>How this case is cracked</h2>
+    <p class="sub">Every step below follows from the cards plus the one-per-row,
+       one-per-column rule. Nothing here needs a guess. Squares are named by
+       column letter and row number, the way they are labelled on the board.</p>
+    <ol id="walk-steps" class="walk-steps"></ol>
+    <div class="win-actions">
+      <button id="walk-more" class="btn btn-primary">Show the next step</button>
+      <button id="walk-all" class="btn btn-ghost">Show everything</button>
+    </div>
+  </div>
+</div>
+
+<div id="win-modal" class="modal" hidden>
+  <div class="sheet sheet-win">
+    <div class="stamp">CASE CLOSED</div>
+    <div id="win-face" class="avatar avatar-xl"></div>
+    <h2 id="win-name"></h2>
+    <p id="win-line" class="win-line"></p>
+    <p id="win-stats" class="win-stats"></p>
+    <div class="win-actions">
+      <button id="win-next" class="btn btn-primary">Next case</button>
+      <button id="win-menu" class="btn btn-ghost">Case files</button>
+    </div>
+  </div>
+</div>
+
+<script src="icons.js?v=5"></script>
+<script src="engine.js?v=5"></script>
+<script src="levels.js?v=5"></script>
+<script src="game.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+/* Hand-authored crime scenes. The generator scatters the props and writes the clues. */
+
+export const MAPS = [
+  {
+    id: 'bakery',
+    title: 'Trouble at the Bakery',
+    difficulty: 'easy',
+    blurb: 'The morning bake was ruined. So was {victim}.',
+    areas: { K: 'Kitchen', C: 'Shop Front', S: 'Storeroom' },
+    layout: [
+      'KKKKCC',
+      'KKKCCC',
+      'KKCCCC',
+      'SSSCCC',
+      'SSSSCC',
+      'SSSSSC'
+    ],
+    props: ['oven', 'table', 'sack', 'box', 'trolley', 'mixer', 'chair', 'stool', 'carpet'],
+    cast: [
+      ['Agatha', 'f'], ['Bertram', 'm'], ['Cecily', 'f'],
+      ['Desmond', 'm'], ['Esme', 'f'], ['Fergus', 'm']
+    ]
+  },
+  {
+    id: 'campsite',
+    title: 'The Campsite',
+    difficulty: 'easy',
+    blurb: 'Six friends, one lake, and {victim} never coming back to the fire.',
+    areas: { W: 'Woods', C: 'Clearing', L: 'Lakeshore' },
+    layout: [
+      'WWWCCC',
+      'WWCCCC',
+      'WWCCCL',
+      'WCCCLL',
+      'WCCLLL',
+      'WCCLLL'
+    ],
+    props: ['tree', 'shrub', 'boulder', 'tent', 'campfire', 'bench', 'chair', 'boat'],
+    cast: [
+      ['Agnes', 'f'], ['Barnaby', 'm'], ['Clara', 'f'],
+      ['Dermot', 'm'], ['Elspeth', 'f'], ['Felix', 'm']
+    ]
+  },
+
+  {
+    id: 'dinner-party',
+    title: 'Death at the Dinner Party',
+    difficulty: 'medium',
+    blurb: 'The soup course was served. The fish course never was.',
+    areas: { K: 'Kitchen', H: 'Hall', D: 'Dining Room', P: 'Parlour', C: 'Conservatory' },
+    layout: [
+      'KKKKHHDDD',
+      'KKKHHHDDD',
+      'KKHHHDDDD',
+      'PPHHHHDDD',
+      'PPPHHHHDD',
+      'PPPPHHCCC',
+      'PPPPHCCCC',
+      'PPPPCCCCC',
+      'PPPCCCCCC'
+    ],
+    props: ['table', 'vase', 'piano', 'clock', 'fireplace', 'shelf', 'plant', 'statue', 'chair', 'armchair', 'carpet'],
+    cast: [
+      ['Arthur', 'm'], ['Bridget', 'f'], ['Colm', 'm'],
+      ['Daphne', 'f'], ['Elliot', 'm'], ['Fenella', 'f'],
+      ['Godfrey', 'm'], ['Hilda', 'f'], ['Ira', 'm']
+    ]
+  },
+  {
+    id: 'walled-garden',
+    title: 'The Walled Garden',
+    difficulty: 'medium',
+    blurb: 'Eight gardeners, one prize marrow, and {victim} face-down among them.',
+    areas: { R: 'Rose Garden', G: 'Greenhouse', O: 'Orchard', T: 'Terrace' },
+    layout: [
+      'RRRRGGGG',
+      'RRRRGGGG',
+      'RRROOGGG',
+      'RROOOOGG',
+      'TTOOOOOG',
+      'TTTOOOOO',
+      'TTTTOOOO',
+      'TTTTTOOO'
+    ],
+    props: ['tree', 'shrub', 'fountain', 'statue', 'plant', 'boulder', 'flowers', 'bench', 'chair'],
+    cast: [
+      ['Adele', 'f'], ['Bruno', 'm'], ['Constance', 'f'],
+      ['Duncan', 'm'], ['Eloise', 'f'], ['Fitz', 'm'],
+      ['Golda', 'f'], ['Hamish', 'm']
+    ]
+  },
+  {
+    id: 'wexford',
+    title: 'Last Train to Wexford',
+    difficulty: 'medium',
+    blurb: 'The 11:42 was delayed. One passenger was delayed permanently.',
+    areas: { T: 'Ticket Hall', W: 'Waiting Room', C: 'Café', H: 'Concourse', P: 'Platform' },
+    layout: [
+      'TTTTWWWWW',
+      'TTTTWWWWW',
+      'TTTWWWWCC',
+      'TTHHHHCCC',
+      'HHHHHHCCC',
+      'HHHHHHHCC',
+      'HHHPPPPPP',
+      'PPPPPPPPP',
+      'PPPPPPPPP'
+    ],
+    props: ['bench', 'suitcase', 'clock', 'trolley', 'plant', 'box', 'chair', 'lamp'],
+    cast: [
+      ['Agatha', 'f'], ['Bertram', 'm'], ['Cecily', 'f'],
+      ['Desmond', 'm'], ['Esme', 'f'], ['Fergus', 'm'],
+      ['Greta', 'f'], ['Horace', 'm'], ['Ignatius', 'm']
+    ]
+  },
+  {
+    id: 'rooftop-pool',
+    title: 'The Rooftop Pool',
+    difficulty: 'medium',
+    blurb: 'Thirty floors up, and someone finally cooled off for good.',
+    areas: { B: 'Bar', S: 'Sun Terrace', P: 'Pool', C: 'Cabanas', D: 'Deck' },
+    layout: [
+      'BBBBSSSS',
+      'BBBSSSSS',
+      'BBPPPPSS',
+      'CCPPPPSS',
+      'CCPPPPSS',
+      'CCPPPPDD',
+      'CCCPPDDD',
+      'CCCDDDDD'
+    ],
+    props: ['lounger', 'parasol', 'cooler', 'plant', 'barrel', 'statue', 'chair', 'carpet'],
+    cast: [
+      ['Agnes', 'f'], ['Barnaby', 'm'], ['Clara', 'f'],
+      ['Dermot', 'm'], ['Elspeth', 'f'], ['Felix', 'm'],
+      ['Georgina', 'f'], ['Hugo', 'm']
+    ]
+  },
+  {
+    id: 'observatory',
+    title: 'Midnight at the Observatory',
+    difficulty: 'medium',
+    blurb: 'They came to watch the eclipse. Someone watched something else.',
+    areas: { D: 'Dome', C: 'Control Room', A: 'Archive', T: 'Terrace' },
+    layout: [
+      'DDDDDCCCC',
+      'DDDDDCCCC',
+      'DDDDDCCCC',
+      'DDDDCCCCA',
+      'TTDDCCCAA',
+      'TTTDCCAAA',
+      'TTTTCCAAA',
+      'TTTTTAAAA',
+      'TTTTTAAAA'
+    ],
+    props: ['telescope', 'desk', 'globe', 'shelf', 'box', 'plant', 'armchair', 'chair', 'carpet'],
+    cast: [
+      ['Annika', 'f'], ['Basil', 'm'], ['Cosima', 'f'],
+      ['Dmitri', 'm'], ['Edda', 'f'], ['Finn', 'm'],
+      ['Giselle', 'f'], ['Halvor', 'm'], ['Iris', 'f']
+    ]
+  },
+  {
+    id: 'ski-lodge',
+    title: 'The Ski Lodge',
+    difficulty: 'medium',
+    blurb: 'Snowed in since Tuesday. Down one guest \u2014 {victim} \u2014 since Wednesday.',
+    areas: { B: 'Boot Room', L: 'Lounge', K: 'Kitchen', T: 'Terrace', F: 'Fireside' },
+    layout: [
+      'BBBBLLLLL',
+      'BBBLLLLLL',
+      'BBBLLLLKK',
+      'BBLLLLLKK',
+      'TTLLLLLKK',
+      'TTTLLLKKK',
+      'TTTTLLKKK',
+      'TTTTFFFKK',
+      'TTTTFFFFK'
+    ],
+    props: ['firewood', 'skis', 'fireplace', 'armchair', 'table', 'plant', 'box', 'chair', 'carpet', 'boulder'],
+    cast: [
+      ['Adele', 'f'], ['Bruno', 'm'], ['Constance', 'f'],
+      ['Duncan', 'm'], ['Eloise', 'f'], ['Fitz', 'm'],
+      ['Golda', 'f'], ['Hamish', 'm'], ['Isolde', 'f']
+    ]
+  },
+  {
+    id: 'opera-house',
+    title: 'Interval at the Opera',
+    difficulty: 'hard',
+    blurb: 'The second act never began. {victim} was found before the curtain.',
+    areas: { F: 'Foyer', S: 'Stalls', B: 'Boxes', G: 'Backstage', D: 'Dressing Room' },
+    layout: [
+      'FFFFBBBBBB',
+      'FFFFBBBBBB',
+      'FFFFFSSBBB',
+      'FFFSSSSSBB',
+      'SSSSSSSSSB',
+      'SSSSSSSSSS',
+      'SSSSSSSGGG',
+      'DDDSSSGGGG',
+      'DDDDGGGGGG',
+      'DDDDGGGGGG'
+    ],
+    props: ['chair', 'bench', 'armchair', 'carpet', 'rug', 'stool', 'table', 'vase',
+            'shelf', 'box', 'suitcase', 'lamp', 'barrel',
+            'piano', 'statue', 'clock', 'fireplace', 'easel', 'desk'],
+    cast: [
+      ['Agatha', 'f'], ['Bertram', 'm'], ['Cecily', 'f'],
+      ['Desmond', 'm'], ['Esme', 'f'], ['Fergus', 'm'],
+      ['Greta', 'f'], ['Horace', 'm'], ['Imogen', 'f'], ['Jasper', 'm']
+    ]
+  },
+  {
+    id: 'night-ferry',
+    title: 'The Night Ferry',
+    difficulty: 'hard',
+    blurb: 'Ten passengers boarded at dusk. {victim} did not walk off at dawn.',
+    areas: { B: 'Bridge', D: 'Deck', S: 'Saloon', G: 'Galley', C: 'Cabins' },
+    layout: [
+      'BBBBDDDDDD',
+      'BBBBDDDDDD',
+      'SSSSSDDDDD',
+      'SSSSSSSDDD',
+      'SSSSSSSSDD',
+      'GGGSSSSSDD',
+      'GGGGSSSDDD',
+      'GGGGCCCDDD',
+      'CCCCCCCDDD',
+      'CCCCCCCDDD'
+    ],
+    props: ['bench', 'chair', 'stool', 'table', 'barrel', 'box', 'suitcase', 'lounger',
+            'carpet', 'shelf', 'lamp', 'parasol', 'boat',
+            'bed', 'clock', 'cooler', 'sack', 'oven', 'trolley'],
+    cast: [
+      ['Agnes', 'f'], ['Barnaby', 'm'], ['Clara', 'f'],
+      ['Dermot', 'm'], ['Elspeth', 'f'], ['Felix', 'm'],
+      ['Georgina', 'f'], ['Hugo', 'm'], ['Iris', 'f'], ['Jules', 'm']
+    ]
+  },
+  {
+    id: 'museum',
+    title: 'Closing Time at the Museum',
+    difficulty: 'hard',
+    blurb: 'The alarm was never raised. {victim} was found under the great skeleton.',
+    areas: { H: 'Great Hall', G: 'Gallery', M: 'Mineral Room', W: 'Workshop', Y: 'Courtyard' },
+    layout: [
+      'HHHHHGGGGG',
+      'HHHHHGGGGG',
+      'HHHHGGGGGG',
+      'HHHHGGGMMM',
+      'YYYHHHHMMM',
+      'YYYYHHHMMM',
+      'YYYYHHMMMM',
+      'YYYWWWMMMM',
+      'YYWWWWWMMM',
+      'WWWWWWWMMM'
+    ],
+    props: ['bench', 'chair', 'carpet', 'table', 'vase', 'shelf', 'boulder', 'plant',
+            'tree', 'shrub', 'box', 'barrel', 'stool', 'lamp',
+            'statue', 'fountain', 'globe', 'telescope', 'easel', 'desk'],
+    cast: [
+      ['Annika', 'f'], ['Basil', 'm'], ['Cosima', 'f'],
+      ['Dmitri', 'm'], ['Edda', 'f'], ['Finn', 'm'],
+      ['Giselle', 'f'], ['Halvor', 'm'], ['Iris', 'f'], ['Joachim', 'm']
+    ]
+  }
+];
