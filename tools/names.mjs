@@ -14,9 +14,14 @@ export const POOL = {
   H: { f: ['Hazel', 'Harriet', 'Hilda', 'Honora'],     m: ['Horace', 'Hugo', 'Halvor', 'Hamish'] },
   I: { f: ['Imogen', 'Ingrid', 'Iris', 'Isolde'],      m: ['Ignatius', 'Ivo', 'Ira', 'Idris'] },
   J: { f: ['Juno', 'Judith', 'Jessamy', 'Jolanda'],    m: ['Jasper', 'Jules', 'Jonas', 'Joachim'] },
+  K: { f: ['Katya', 'Kerensa', 'Kirsa', 'Kazia'],      m: ['Konrad', 'Kaleb', 'Kester', 'Klaus'] },
+  L: { f: ['Lenore', 'Lavinia', 'Liesel', 'Lucia'],    m: ['Lysander', 'Lorcan', 'Laszlo', 'Leander'] },
+  M: { f: ['Mireille', 'Maeve', 'Mathilde', 'Marta'],  m: ['Mortimer', 'Magnus', 'Marek', 'Mathias'] },
+  N: { f: ['Nerys', 'Noor', 'Natalya', 'Nadia'],       m: ['Nikolai', 'Nathaniel', 'Nestor', 'Niall'] },
   V: { f: ['Vera', 'Viola', 'Vivienne', 'Verity'],     m: ['Victor', 'Vaughn', 'Vernon', 'Val'] }
 };
-export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J',
+                        'K', 'L', 'M', 'N'];
 
 function take(letter, g, variant) {
   var list = POOL[letter][g];

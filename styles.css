@@ -154,6 +154,8 @@ a { color: inherit; }
 :root[data-theme="dark"] .tag.medium { background: #4a3419; color: #efc389; }
 .tag.hard { background: #f0ccc6; color: #8e2318; }
 :root[data-theme="dark"] .tag.hard { background: #4d201b; color: #f0a79b; }
+.tag.expert { background: #2a2420; color: #f3d9a8; }
+:root[data-theme="dark"] .tag.expert { background: #f3d9a8; color: #2a2420; }
 .tag.done { background: var(--good); color: #fff; }
 .foot { margin-top: 36px; color: var(--ink-soft); font-size: 12.5px; }
 
@@ -242,7 +244,10 @@ a { color: inherit; }
 .general li .cl.live { cursor: pointer; }
 
 /* ───────── board ───────── */
-.board-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* min-width:0 lets the 1fr column shrink below the board's natural width; without
+   it a 12x12 pushes the whole page sideways instead of the squares getting smaller */
+.board-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.game > .panel { min-width: 0; }
 
 /* the board sits in a frame with a column letter and row number ruler, so a
    hint can say "the bench at B6" and mean something */

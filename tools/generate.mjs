@@ -63,6 +63,10 @@ const FAMILY = {
 const FAMILY_RANK = { object: 0, room: 1, social: 2, relation: 3, line: 4 };
 const famRank = (cl) => FAMILY_RANK[FAMILY[cl.t]] ?? 2;
 
+/* how many candidate sentences one suspect is costed on; every one of them
+   costs a full domain sweep, so this is the generator's hot loop */
+const POOL_CAP = 150;
+
 const REASONS = {};
 const bail = (why) => { REASONS[why] = (REASONS[why] || 0) + 1; return null; };
 
@@ -231,14 +235,17 @@ function candidates(puz, sol, rnd) {
       } else if (!same) {
         add({ t: 'sameArea', who: ci, other: cj, neg: true });
       }
-      // "exactly two columns east of her, someone was beside a statue"
-      for (const [axis, k] of [['row', dr], ['col', dc]]) {
+      /* "exactly two columns east of her, someone was beside a statue" — one
+         offset clue per neighbour, not one per neighbour per prop, or a 12x12
+         board generates tens of thousands of candidates to cost */
+      const axes = shuffle(rnd, [['row', dr], ['col', dc]]);
+      for (const [axis, k] of axes) {
         if (k === 0 || Math.abs(k) > 3) continue;
         const off = -k;                   // from ci's square to cj's square
+        const near = props.filter(pr => E.besideObj(puz, j, pr));
         if (puz.objects[j]) add({ t: 'offsetSomeoneOn', who: ci, axis, k: off, obj: puz.objects[j] });
-        for (const pr of props) {
-          if (E.besideObj(puz, j, pr)) add({ t: 'offsetSomeoneBeside', who: ci, axis, k: off, obj: pr });
-        }
+        if (near.length) add({ t: 'offsetSomeoneBeside', who: ci, axis, k: off, obj: pick(rnd, near) });
+        break;                            // one axis per neighbour is plenty
       }
     }
     // who else was in the room
@@ -254,7 +261,7 @@ function candidates(puz, sol, rnd) {
         }
       }
     }
-    perChar.push(shuffle(rnd, mine));
+    perChar.push(shuffle(rnd, mine).slice(0, POOL_CAP));
   }
 
   const general = [];
@@ -368,7 +375,10 @@ function attempt(map, seed, cfg) {
     /* take the sharpest handful, then favour a flavourful family — and one
        whose shape has not been used yet, so a case is not eight cards all
        saying "she was beside a ..." */
-    const taste = (c) => famRank(c) * 3 + Math.min(used.get(c.t) || 0, 3);
+    /* Repeats get steadily dearer and never stop getting dearer, so a board
+       cannot end up with five cards all reading "there was a X in her area,
+       and she was not beside it" just because that shape ranks well. */
+    const taste = (c) => famRank(c) * 3 + (used.get(c.t) || 0) * 2;
     const shortlist = ranked.slice(0, cfg.choice * 3).sort((x, y) => taste(x) - taste(y));
     const got = pick(rnd, shortlist.slice(0, cfg.choice));
     spoken.add(E.clueText(puz, got));
@@ -392,7 +402,7 @@ function attempt(map, seed, cfg) {
   if (state.dead) throw new Error('clues contradict the solution');
 
   for (let round = 0; !state.solved; round++) {
-    if (round > 24) return bail('stuck');
+    if (round > (cfg.grow || 24)) return bail('too-long');
 
     const moves = [];
     const suspects = shuffle(rnd, [...chosen.keys()]);
@@ -407,7 +417,9 @@ function attempt(map, seed, cfg) {
       for (const g of pool.general) if (!generals.includes(g)) moves.push({ kind: 'general', clue: g });
     }
     if (twoClued() < cfg.twoClued) {
-      for (const ci of suspects.slice(0, 3)) {
+      // a case that is being inched towards its answer burns through moves, so
+      // let every suspect offer a second sentence rather than the first three
+      for (const ci of suspects.slice(0, cfg.aimHard ? suspects.length : 3)) {
         if (chosen.get(ci).length !== 1) continue;
         for (const c of pool.perChar[owner[ci]].slice(0, cfg.sample)) {
           if (c !== chosen.get(ci)[0]) moves.push({ kind: 'add', ci, clue: c });
@@ -443,10 +455,22 @@ function attempt(map, seed, cfg) {
       const r = E.propagate(puz, 60);
       undo(mv);
       if (r.dead) continue;
-      const score = (r.solved ? -1 : r.left) + (mv.kind === 'swap' ? 0 : 0.5) + famRank(mv.clue) * 0.01;
+      const left = r.solved ? -1 : r.left;
+      if (left >= state.left) continue;                 // that move settled nothing
+      const sameShape = [...chosen.values()].flat().concat(generals)
+        .filter(c => c.t === mv.clue.t).length;
+      const tidy = (mv.kind === 'swap' ? 0 : 0.5) +
+        famRank(mv.clue) * 0.01 + Math.max(0, sameShape - 1) * 0.35;
+      /* Always take the clue that gets closest to the answer. (Inching towards
+         it instead — the smallest step that is still a step — reads like the
+         way to build a hard case, but the greedy search walks straight into a
+         plateau where no single clue change settles anything, and nine cases
+         in ten die there. Difficulty is bought by weaker candidate clues and
+         by picking the hardest case out of many, not by crawling.) */
+      const score = left + tidy;
       if (!best || score < best.score) best = { mv, score, r };
     }
-    if (!best || best.score >= state.left) return bail('stuck');
+    if (!best) return bail('no-move');
     apply(best.mv);
     state = best.r;
   }
@@ -496,6 +520,9 @@ const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf
 const DEBUG = process.argv.includes('--debug');
 const TRIES = argN('--tries', 3000);
 const MERGE = process.argv.includes('--merge');
+/* --probe drops the difficulty gates and reports what the board actually
+   produces, so the bands can be set from measurements instead of guesses */
+const PROBE = process.argv.includes('--probe');
 
 let existing = [];
 {
@@ -511,18 +538,26 @@ const WANT = argN('--want', 12);
 /* minRounds/maxRounds count passes of the deduction solver. minPeak/maxPeak
    count the eliminations the single hardest step needs — the thing that
    actually decides whether a case feels brisk or like a slog. */
+/* The bands used to overlap — a medium could peak as hard as a hard, and the
+   tidiest-first sort then picked the gentlest case in the band, so hard played
+   like medium on a bigger board. The peak ranges no longer meet, and the two
+   top tiers pick the HARDEST case they found rather than the neatest. */
 const CFG = {
   easy:   { choice: 2, generals: 1, twoClued: 1, sample: 14, moves: 40,
-            minRounds: 3, maxRounds: 7,  minPeak: 2,  maxPeak: 8 },
+            minRounds: 3, maxRounds: 6,  minPeak: 2,  maxPeak: 7 },
   medium: { choice: 3, generals: 2, twoClued: 2, sample: 18, moves: 60,
-            minRounds: 4, maxRounds: 12, minPeak: 5,  maxPeak: 17 },
-  hard:   { choice: 3, generals: 2, twoClued: 3, sample: 20, moves: 70,
-            minRounds: 5, maxRounds: 20, minPeak: 11, maxPeak: 32 }
+            minRounds: 4, maxRounds: 9,  minPeak: 7,  maxPeak: 11 },
+  hard:   { choice: 5, generals: 2, twoClued: 3, sample: 24, moves: 80,
+            minRounds: 5, maxRounds: 18, minPeak: 13, maxPeak: 34, aimHard: true },
+  expert: { choice: 6, generals: 3, twoClued: 4, sample: 28, moves: 90,
+            minRounds: 5, maxRounds: 40, minPeak: 15, maxPeak: 80, aimHard: true }
 };
 
 const levels = [];
 for (const map of (ONLY ? MAPS.filter(m => m.id === ONLY) : MAPS)) {
-  const cfg = CFG[map.difficulty];
+  const cfg = PROBE
+    ? { ...CFG[map.difficulty], minRounds: 1, maxRounds: 99, minPeak: 1, maxPeak: 999 }
+    : CFG[map.difficulty];
   const found = [];
   const t0 = Date.now();
   for (const k of Object.keys(REASONS)) delete REASONS[k];
@@ -535,6 +570,12 @@ for (const map of (ONLY ? MAPS.filter(m => m.id === ONLY) : MAPS)) {
     console.log('  ' + ((Date.now() - t0) / 1000).toFixed(1) + 's  found ' + found.length +
       '  bail ' + JSON.stringify(REASONS));
   }
+  if (PROBE && found.length) {
+    const col = (f) => { const v = found.map(f).sort((a, b) => a - b);
+      return v[0] + '-' + v[v.length - 1] + ' (mid ' + v[v.length >> 1] + ')'; };
+    console.log('  ' + map.id.padEnd(15) + 'rounds ' + col(p => p.rounds).padEnd(18) +
+      'peak ' + col(p => p.peak));
+  }
   const prior = existing.find(x => x.id === map.id);
   if (!found.length) {
     if (prior) { levels.push(prior); console.log(map.id.padEnd(15), 'kept existing case'); continue; }
@@ -544,11 +585,15 @@ for (const map of (ONLY ? MAPS.filter(m => m.id === ONLY) : MAPS)) {
   // prefer the tidiest card layout: one line each, few general clues
   const lineClues = (p) => p.clues.filter(c => FAMILY[c.t] === 'line').length;
   const flavour = (p) => new Set(p.clues.map(c => c.t)).size;
-  found.sort((a, b) =>
-    (a.clues.length - b.clues.length) ||
-    (flavour(b) - flavour(a)) ||
-    (lineClues(a) - lineClues(b)) ||
-    (a.rounds - b.rounds));
+  const grind = (p) => p.peak * 10 + p.rounds;
+  found.sort((a, b) => cfg.aimHard
+    ? (grind(b) - grind(a)) ||
+      (a.clues.length - b.clues.length) ||
+      (flavour(b) - flavour(a))
+    : (a.clues.length - b.clues.length) ||
+      (flavour(b) - flavour(a)) ||
+      (lineClues(a) - lineClues(b)) ||
+      (a.rounds - b.rounds));
   let best = found[0];
   // only displace a case already in the file if this one reads better
   if (prior && lineCount(prior) <= lineCount(best) && prior.clues.length <= best.clues.length) {
@@ -561,6 +606,7 @@ for (const map of (ONLY ? MAPS.filter(m => m.id === ONLY) : MAPS)) {
   console.log(
     best.id.padEnd(15), best.difficulty.padEnd(7), best.n + 'x' + best.n,
     String(best.clues.length).padStart(2) + ' clues',
+    'peak ' + String(best.peak).padStart(2),
     String(best.clues.filter(c => c.who == null).length) + ' general',
     twoLine + ' two-line',
     String(best.rounds).padStart(2) + ' rounds',
@@ -580,7 +626,7 @@ const body = levels.map(p => JSON.stringify({
   id: p.id, title: p.title, difficulty: p.difficulty, blurb: p.blurb,
   n: p.n, areas: p.areas, areaOf: p.areaOf, objects: p.objects,
   chars: p.chars, clues: p.clues, victim: p.victim,
-  murderer: p.murderer, solution: p.solution, rounds: p.rounds
+  murderer: p.murderer, solution: p.solution, rounds: p.rounds, peak: p.peak
 })).join(',\n');
 
 fs.writeFileSync(path.join(ROOT, 'levels.js'),
