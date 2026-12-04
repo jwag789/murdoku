@@ -71,12 +71,12 @@ plain deduction — you never have to guess and backtrack.
 
 | | |
 | --- | --- |
-| Click a suspect | select them |
+| Click a suspect | select them and light up the squares their clue names |
 | Press & hold a square | seat them there (shift-click or double-click also work) |
 | Click a square | small pencil note; drag to paint several |
 | Right-click, or the ✕ tool | rule a square out |
 | Hold the erase button | wipe the board |
-| Click a clue | light up the squares it names |
+| Click a general clue | light up the squares it names |
 | `1`–`9` | select a suspect |
 | `X` | toggle the rule-out tool |
 | `⌘Z` / `Ctrl-Z` | undo |
@@ -111,7 +111,8 @@ No dependencies; Node 18+.
 `maps.mjs` holds the scenes — an ASCII room layout, a list of props and a cast.
 The generator furnishes the scene (a third to nearly half the squares, which is
 what makes "beside a shrub" worth anything), picks a seating, then gives each
-suspect a single clue chosen from the sharpest few available. While more than one
+suspect a single clue chosen from the sharpest few available that still leave
+them a real choice of squares. While more than one
 arrangement still fits, it takes a rival arrangement and **swaps** some suspect's
 clue for one that rules the rival out — swapping rather than piling on, so the
 cards stay one line each the way the real puzzles read. Only if swapping fails
@@ -128,12 +129,17 @@ propagate cracks it. Two numbers set the difficulty: the passes propagate needs,
 and the *peak* — how many separate eliminations the single hardest step asks for,
 which is what actually decides whether a case feels brisk or like a slog.
 
-| | passes | peak |
-|---|---|---|
-| easy | 3–6 | 2–7 |
-| medium | 4–9 | 7–11 |
-| hard | 5–18 | 13–34 |
-| expert | 5–40 | 15–80 |
+| | passes | peak | opening |
+|---|---|---|---|
+| easy | 3–6 | 2–7 | 3+ |
+| medium | 4–9 | 7–11 | 4+ |
+| hard | 5–18 | 13–34 | 6+ |
+| expert | 5–40 | 15–80 | 7+ |
+
+The *opening* is the fewest squares any one suspect's card may leave before a
+single deduction has been made. "Beside a lamp" on a board with one lamp and one
+free square next to it is not a clue, it is the answer; a card like that is never
+dealt, and `verify.mjs` fails any case that contains one.
 
 The peak ranges do not meet, which they used to: a medium was allowed up to 17
 and a hard only had to clear 11, so the two tiers landed on top of each other.

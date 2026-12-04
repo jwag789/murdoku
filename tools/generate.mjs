@@ -315,6 +315,17 @@ function candidates(puz, sol, rnd) {
   return { perChar, general: shuffle(rnd, general) };
 }
 
+/* The fewest squares any suspect is left with after reading nothing but the
+   cards on the table and looking at the board. A card that leaves one square
+   ("beside a lamp", with one lamp and one free square next to it) is not a
+   clue, it is the answer — no case may open with one. */
+function opening(puz) {
+  const doms = E.domains(puz);
+  let least = Infinity;
+  doms.forEach((d, ci) => { if (ci !== puz.victim) least = Math.min(least, d.length); });
+  return least;
+}
+
 /* ---------- one attempt at a case ---------- */
 function attempt(map, seed, cfg) {
   const rnd = rng(seed);
@@ -353,6 +364,12 @@ function attempt(map, seed, cfg) {
   for (const cl of pool.perChar.flat().concat(pool.general)) {
     if (!E.evalClue(puz, cl, sol)) throw new Error('bad candidate ' + JSON.stringify(cl));
   }
+  // a card that names its own square (or near enough) never reaches the table
+  const alone = (cl) => {
+    puz.clues = [{ t: 'victim', who: puz.victim }, cl];
+    return E.domains(puz)[cl.who].length;
+  };
+  pool.perChar = pool.perChar.map(list => list.filter(cl => alone(cl) >= cfg.minOpen));
 
   // one clue per suspect to start with, each the strongest of a few
   const owner = [];                       // suspect index -> their slot in pool.perChar
@@ -452,9 +469,11 @@ function attempt(map, seed, cfg) {
         if (without.has(E.clueText(puz, mv.clue))) continue;
       }
       apply(mv);
-      const r = E.propagate(puz, 60);
+      // two cards, or a card and a general clue, must not add up to a giveaway
+      const tooOpen = opening(puz) < cfg.minOpen;
+      const r = tooOpen ? null : E.propagate(puz, 60);
       undo(mv);
-      if (r.dead) continue;
+      if (tooOpen || r.dead) continue;
       const left = r.solved ? -1 : r.left;
       if (left >= state.left) continue;                 // that move settled nothing
       const sameShape = [...chosen.values()].flat().concat(generals)
@@ -493,6 +512,7 @@ function attempt(map, seed, cfg) {
   }
   setClues();
 
+  if (opening(puz) < cfg.minOpen) return bail('giveaway');
   const logic = E.propagate(puz, 60);
   if (!logic.solved) return bail('needs-guessing');
   if (logic.doms.map(d => d[0]).join() !== sol.join()) throw new Error('unsound propagation');
@@ -535,21 +555,23 @@ let existing = [];
 const lineCount = (p) => p.clues.filter(c => FAMILY[c.t] === 'line').length;
 const WANT = argN('--want', 12);
 
-/* minRounds/maxRounds count passes of the deduction solver. minPeak/maxPeak
-   count the eliminations the single hardest step needs — the thing that
-   actually decides whether a case feels brisk or like a slog. */
+/* minOpen is the fewest squares any one suspect's cards may leave before the
+   first deduction: nobody gets handed their square. minRounds/maxRounds count
+   passes of the deduction solver. minPeak/maxPeak count the eliminations the
+   single hardest step needs — the thing that actually decides whether a case
+   feels brisk or like a slog, and the reason hard used to play like medium. */
 /* The bands used to overlap — a medium could peak as hard as a hard, and the
    tidiest-first sort then picked the gentlest case in the band, so hard played
    like medium on a bigger board. The peak ranges no longer meet, and the two
    top tiers pick the HARDEST case they found rather than the neatest. */
 const CFG = {
-  easy:   { choice: 2, generals: 1, twoClued: 1, sample: 14, moves: 40,
+  easy:   { choice: 2, generals: 1, twoClued: 1, sample: 14, moves: 40, minOpen: 3,
             minRounds: 3, maxRounds: 6,  minPeak: 2,  maxPeak: 7 },
-  medium: { choice: 3, generals: 2, twoClued: 2, sample: 18, moves: 60,
+  medium: { choice: 3, generals: 2, twoClued: 2, sample: 18, moves: 60, minOpen: 4,
             minRounds: 4, maxRounds: 9,  minPeak: 7,  maxPeak: 11 },
-  hard:   { choice: 5, generals: 2, twoClued: 3, sample: 24, moves: 80,
+  hard:   { choice: 5, generals: 2, twoClued: 3, sample: 24, moves: 80, minOpen: 6,
             minRounds: 5, maxRounds: 18, minPeak: 13, maxPeak: 34, aimHard: true },
-  expert: { choice: 6, generals: 3, twoClued: 4, sample: 28, moves: 90,
+  expert: { choice: 6, generals: 3, twoClued: 4, sample: 28, moves: 90, minOpen: 7,
             minRounds: 5, maxRounds: 40, minPeak: 15, maxPeak: 80, aimHard: true }
 };
 
@@ -576,7 +598,9 @@ for (const map of (ONLY ? MAPS.filter(m => m.id === ONLY) : MAPS)) {
     console.log('  ' + map.id.padEnd(15) + 'rounds ' + col(p => p.rounds).padEnd(18) +
       'peak ' + col(p => p.peak));
   }
-  const prior = existing.find(x => x.id === map.id);
+  // a case already in the file only stands if it meets today's standard
+  let prior = existing.find(x => x.id === map.id);
+  if (prior && opening(prior) < cfg.minOpen) prior = null;
   if (!found.length) {
     if (prior) { levels.push(prior); console.log(map.id.padEnd(15), 'kept existing case'); continue; }
     console.error('no case for ' + map.id); process.exit(1);

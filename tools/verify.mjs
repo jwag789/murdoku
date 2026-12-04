@@ -49,6 +49,50 @@ for (const L of LEVELS) {
     free.push([]);
     for (let c = 0; c < n; c++) if (E.occupiable(L, r * n + c)) free[r].push(r * n + c);
   }
+  /* Squares a suspect's own card rules out, worked out here with evalClue and
+     nothing else, so the search below does not wander through seatings that
+     were never possible. Each test is a necessary condition only:
+       - a clue about one person alone must hold on that square;
+       - a clue about "someone" needs at least one square where that someone
+         could stand, in another row and column. */
+  const ALONE = ['area', 'areaOr', 'besideObj', 'onObj', 'row', 'col', 'corner',
+                 'objInAreaNotBeside', 'lineOneOf', 'sitting'];
+  const SOMEONE = ['offsetSomeoneOn', 'offsetSomeoneBeside', 'someoneElseBesideObj'];
+  const cells = free.flat();
+  const allowed = L.chars.map((_, ci) => {
+    const ok = new Array(N).fill(false);
+    const other = ci === 0 ? 1 : 0;
+    for (const i of cells) {
+      const p = new Array(n).fill(-1);
+      p[ci] = i;
+      ok[i] = L.clues.every(cl => {
+        if (cl.who !== ci) return true;
+        if (ALONE.includes(cl.t)) return E.evalClue(L, cl, p);
+        if (cl.t === 'onlyOneOn' || cl.t === 'onlyGenderOn') return L.objects[i] === cl.obj;
+        if (SOMEONE.includes(cl.t)) {
+          return cells.some(y => {
+            if (((y / n) | 0) === ((i / n) | 0) || y % n === i % n) return false;
+            p[other] = y;
+            const yes = E.evalClue(L, cl, p);
+            p[other] = -1;
+            return yes;
+          });
+        }
+        return true;
+      });
+    }
+    return ok;
+  });
+  const PAIR = ['dir', 'rowOffset', 'colOffset', 'colAdjacent', 'sameArea'];
+  const counts = L.clues.filter(cl => cl.t === 'countOn' || cl.t === 'countBeside');
+  const tooMany = (pos) => counts.some(cl => {
+    let k = 0;
+    for (const x of pos) {
+      if (x >= 0 && (cl.t === 'countOn' ? L.objects[x] === cl.obj : E.besideObj(L, x, cl.obj))) k++;
+    }
+    return k > cl.k;
+  });
+
   let count = 0, witness = null;
   const pos = new Array(n).fill(-1), usedC = new Array(n).fill(false);
   (function place(r) {
@@ -62,17 +106,16 @@ for (const L of LEVELS) {
       const c = i % n;
       if (usedC[c]) continue;
       for (let ci = 0; ci < n; ci++) {
-        if (pos[ci] >= 0) continue;
+        if (pos[ci] >= 0 || !allowed[ci][i]) continue;
         pos[ci] = i; usedC[c] = true;
-        // prune: a clue whose people are all seated must already hold
-        let ok = true;
+        // prune: a clue naming two people, both now seated, must already hold;
+        // and a "exactly k people" clue cannot already be over its number
+        let ok = !tooMany(pos);
         for (const cl of L.clues) {
+          if (!ok) break;
           const who = cl.who, oth = cl.other;
-          if (who == null || pos[who] < 0) continue;
-          if (oth != null && pos[oth] < 0) continue;
-          if (['area', 'areaOr', 'besideObj', 'onObj', 'row', 'col', 'dir',
-               'rowOffset', 'corner', 'objInAreaNotBeside'].includes(cl.t) &&
-              !E.evalClue(L, cl, pos)) { ok = false; break; }
+          if (who == null || oth == null || pos[who] < 0 || pos[oth] < 0) continue;
+          if (PAIR.includes(cl.t) && !E.evalClue(L, cl, pos)) ok = false;
         }
         if (ok) place(r + 1);
         pos[ci] = -1; usedC[c] = false;
@@ -91,6 +134,11 @@ for (const L of LEVELS) {
   else if (logic.doms.map(d => d[0]).join() !== L.solution.join()) {
     fail(L.id, 'deduction reaches a different answer than the recorded one');
   }
+  // nobody's card may hand over their square before any deduction is made
+  const least = Math.min(...E.domains(L).filter((_, ci) => ci !== L.victim).map(d => d.length));
+  const floor = { easy: 3, medium: 4, hard: 6 }[L.difficulty];
+  if (least < floor) fail(L.id, 'a card leaves only ' + least + ' square(s) on its own; ' + L.difficulty + ' needs ' + floor);
+
   const twoLine = L.chars.filter((_, ci) => L.clues.filter(c => c.who === ci).length > 1).length;
 
   console.log('  ok   ' + L.id.padEnd(15) + L.difficulty.padEnd(7) + L.n + 'x' + L.n +
