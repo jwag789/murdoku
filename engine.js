@@ -264,11 +264,14 @@
 
   function He(puz, ci) { return puz.chars[ci].g === 'f' ? 'She' : 'He'; }
   function his(puz, ci) { return puz.chars[ci].g === 'f' ? 'her' : 'his'; }
+  /* long enough for the widest board the engine can hold, not just today's */
+  var ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth',
+                  'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth',
+                  'fifteenth', 'sixteenth'];
   function ordinal(k, n, what) {
     if (k === 0) return what === 'row' ? 'top row' : 'first column';
     if (k === n - 1) return what === 'row' ? 'bottom row' : 'last column';
-    var w = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][k];
-    return w + ' ' + what;
+    return ORDINALS[k] + ' ' + what;
   }
   var NUMWORD = ['nobody', 'one person', 'two people', 'three people', 'four people', 'five people'];
   var COUNTWORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
@@ -276,8 +279,7 @@
   function lineWord(k, n, what) {
     if (k === 0) return what === 'row' ? 'top' : 'first';
     if (k === n - 1) return what === 'row' ? 'bottom' : 'last';
-    return ['first', 'second', 'third', 'fourth', 'fifth', 'sixth',
-            'seventh', 'eighth', 'ninth', 'tenth'][k];
+    return ORDINALS[k];
   }
   function joinWords(list, word) {
     if (list.length === 1) return list[0];
@@ -367,7 +369,21 @@
       }
       case 'roleMin': {
         var where = areaList(puz, cl.areas, 'and');
-        return (cl.areas.length === 1
+        /* "at least one Porter" means nothing unless the board says who the
+           Porters are. If no other card introduces them, this one has to. */
+        var told = (puz.clues || []).some(function (o) {
+          return o.t === 'roleOnly' && o.members.join() === cl.members.join();
+        });
+        var intro = '';
+        if (!told) {
+          var mn = cl.members.map(function (m) { return puz.chars[m].name; });
+          var an = 'AEIOU'.indexOf(cl.role.charAt(0)) >= 0 ? 'an' : 'a';
+          intro = (mn.length === 1 ? mn[0] + ' was'
+            : mn.length === 2 ? mn[0] + ' and ' + mn[1] + ' were each'
+            : 'Everyone from ' + mn[0] + ' to ' + mn[mn.length - 1] + ' was') +
+            ' ' + an + ' ' + cl.role + '. ';
+        }
+        return intro + (cl.areas.length === 1
           ? where.charAt(0).toUpperCase() + where.slice(1) + ' held'
           : 'Each of ' + where + ' held') + ' at least one ' + cl.role + '.';
       }
