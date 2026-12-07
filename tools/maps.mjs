@@ -275,5 +275,95 @@ export const MAPS = [
       ['Dmitri', 'm'], ['Edda', 'f'], ['Finn', 'm'],
       ['Giselle', 'f'], ['Halvor', 'm'], ['Iris', 'f'], ['Joachim', 'm']
     ]
+  },
+  {
+    id: 'grand-hotel',
+    roles: ['Porter', 'Guest'],
+    title: 'The Grand Hotel',
+    difficulty: 'expert',
+    blurb: 'The night porter found the door ajar. {victim} had not rung for anyone.',
+    areas: { L: 'Lobby', B: 'Ballroom', T: 'Terrace', S: 'Suites', K: 'Kitchen', C: 'Cellar' },
+    layout: [
+      'LLLLLBBBBBBB',
+      'LLLLLBBBBBBB',
+      'LLLLLBBBBBBB',
+      'LLLLLLBBBBBB',
+      'TTTLLLLBBBBB',
+      'TTTTLLLLSSSS',
+      'TTTTTLLLSSSS',
+      'TTTTTKKKSSSS',
+      'TTTTKKKKSSSS',
+      'CCCKKKKKSSSS',
+      'CCCCKKKKSSSS',
+      'CCCCCKKKSSSS'
+    ],
+    props: ['chair', 'armchair', 'bench', 'stool', 'carpet', 'rug', 'table', 'vase',
+            'shelf', 'lamp', 'plant', 'parasol', 'barrel', 'box', 'suitcase', 'flowers',
+            'piano', 'clock', 'fireplace', 'statue', 'bed', 'trolley', 'tv', 'desk'],
+    cast: [
+      ['Anneke', 'f'], ['Bertram', 'm'], ['Cosima', 'f'], ['Dermot', 'm'],
+      ['Esme', 'f'], ['Fergus', 'm'], ['Greta', 'f'], ['Hugo', 'm'],
+      ['Iris', 'f'], ['Jonas', 'm'], ['Katya', 'f'], ['Konrad', 'm']
+    ]
+  },
+  {
+    id: 'night-market',
+    roles: ['Trader', 'Shopper'],
+    title: 'The Night Market',
+    difficulty: 'expert',
+    blurb: 'The lanterns were still lit when they found {victim} behind the stalls.',
+    areas: { S: 'Stalls', F: 'Food Court', A: 'Alley', C: 'Courtyard', W: 'Warehouse', D: 'Dock' },
+    layout: [
+      'SSSSSSFFFFFF',
+      'SSSSSSFFFFFF',
+      'SSSSSFFFFFFF',
+      'SSSSSFFFFFFF',
+      'AASSSSFFFFFF',
+      'AAASSSSFFFFF',
+      'AAAACCCCDDDD',
+      'AAAACCCCDDDD',
+      'AAACCCCCDDDD',
+      'WWWCCCCCDDDD',
+      'WWWWCCCCDDDD',
+      'WWWWWCCCDDDD'
+    ],
+    props: ['stool', 'bench', 'chair', 'carpet', 'table', 'barrel', 'box', 'sack',
+            'suitcase', 'parasol', 'lamp', 'plant', 'flowers', 'shrub', 'vase', 'boat',
+            'trolley', 'oven', 'mixer', 'cooler', 'campfire', 'firewood'],
+    cast: [
+      ['Agnes', 'f'], ['Basil', 'm'], ['Clara', 'f'], ['Duncan', 'm'],
+      ['Edda', 'f'], ['Felix', 'm'], ['Golda', 'f'], ['Halvor', 'm'],
+      ['Ingrid', 'f'], ['Idris', 'm'], ['Lenore', 'f'], ['Laszlo', 'm']
+    ]
+  },
+  {
+    id: 'country-house',
+    roles: ['Servant', 'Guest'],
+    title: 'A Weekend in the Country',
+    difficulty: 'expert',
+    blurb: 'The shooting party came back one short. {victim} never left the house.',
+    areas: { H: 'Hall', D: 'Drawing Room', L: 'Library', C: 'Conservatory', K: 'Kitchen', G: 'Gardens' },
+    layout: [
+      'HHHHDDDDDDDD',
+      'HHHHDDDDDDDD',
+      'HHHHHDDDDDDD',
+      'LLHHHHDDDDDD',
+      'LLLHHHHDDDDD',
+      'LLLLHHHCCCCC',
+      'LLLLHHHCCCCC',
+      'LLLLKKKCCCCC',
+      'LLLKKKKCCCCC',
+      'GGGKKKKKCCCC',
+      'GGGGKKKKCCCC',
+      'GGGGGKKKCCCC'
+    ],
+    props: ['armchair', 'chair', 'bench', 'stool', 'carpet', 'rug', 'table', 'shelf',
+            'vase', 'lamp', 'plant', 'flowers', 'tree', 'shrub', 'boulder', 'box',
+            'piano', 'fireplace', 'clock', 'statue', 'fountain', 'globe', 'easel', 'desk'],
+    cast: [
+      ['Adele', 'f'], ['Barnaby', 'm'], ['Cecily', 'f'], ['Desmond', 'm'],
+      ['Eloise', 'f'], ['Fitz', 'm'], ['Harriet', 'f'], ['Hamish', 'm'],
+      ['Isolde', 'f'], ['Jasper', 'm'], ['Maeve', 'f'], ['Magnus', 'm']
+    ]
   }
 ];

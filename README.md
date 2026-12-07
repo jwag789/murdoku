@@ -33,9 +33,13 @@ then open <http://localhost:8777>.
 | Interval at the Opera | hard | 10×10 |
 | The Night Ferry | hard | 10×10 |
 | Closing Time at the Museum | hard | 10×10 |
+| The Grand Hotel | expert | 12×12 |
+| The Night Market | expert | 12×12 |
+| A Weekend in the Country | expert | 12×12 |
 
 The two 6×6s are there to teach the wording; the six medium cases are the real
-ones, and the three 10×10s are for when those stop putting up a fight.
+ones, the three 10×10s are for when those stop putting up a fight, and the three
+12×12s — twelve suspects, six rooms — are an evening's work.
 Progress, timings and part-finished boards are kept in `localStorage`.
 
 ## Rules
@@ -127,14 +131,24 @@ which is what actually decides whether a case feels brisk or like a slog.
 
 | | passes | peak | opening |
 |---|---|---|---|
-| easy | 3–7 | 2–8 | 3+ |
-| medium | 4–12 | 5–17 | 4+ |
-| hard | 5–20 | 11–32 | 6+ |
+| easy | 3–6 | 2–7 | 3+ |
+| medium | 4–9 | 7–11 | 4+ |
+| hard | 5–18 | 13–34 | 6+ |
+| expert | 5–40 | 15–80 | 7+ |
 
 The *opening* is the fewest squares any one suspect's card may leave before a
 single deduction has been made. "Beside a lamp" on a board with one lamp and one
 free square next to it is not a clue, it is the answer; a card like that is never
 dealt, and `verify.mjs` fails any case that contains one.
+
+The peak ranges do not meet, which they used to: a medium was allowed up to 17
+and a hard only had to clear 11, so the two tiers landed on top of each other.
+Worse, the generator picked the *tidiest* of the cases it found, which quietly
+selected for the gentlest one in the band. The two hard tiers now keep the
+hardest case they found instead, and start from a looser shortlist of candidate
+clues (`choice`), so the sentences they get handed are less sharp to begin with.
+`node tools/generate.mjs --probe` drops the gates and reports what a board
+actually produces, which is how these numbers were set.
 
 `engine.walk()` runs the same rules as `propagate()`, but one conclusion at a
 time, and every square a suspect loses remembers the single reason that took it

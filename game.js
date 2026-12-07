@@ -156,7 +156,8 @@
   }
   (function buildFilters() {
     var f = $('#filters');
-    [['all', 'All cases'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].forEach(function (p) {
+    [['all', 'All cases'], ['easy', 'Easy'], ['medium', 'Medium'],
+     ['hard', 'Hard'], ['expert', 'Expert']].forEach(function (p) {
       var b = el('button', null, p[1]);
       b.setAttribute('aria-pressed', String(filter === p[0]));
       b.onclick = function () {
@@ -283,8 +284,27 @@
       cells.push(b); g.appendChild(b);
     }
     buildRuler();
+    fitBoard();
     buildLabels();
   }
+
+  /* A 12x12 will not fit the board column at the CSS clamp's top size on a
+     narrower window, so the square size is measured rather than guessed. */
+  function fitBoard() {
+    var frame = $('#board-frame'), wrap = $('#board-wrap') || frame.parentNode;
+    frame.style.removeProperty('--cell');
+    var room = wrap.clientWidth - $('#ruler-rows').offsetWidth - 6;
+    if (room <= 0) return;
+    var now = parseFloat(getComputedStyle(frame).getPropertyValue('--cell')) || 56;
+    var fit = Math.floor(room / L.n);
+    if (fit < now) frame.style.setProperty('--cell', Math.max(22, fit) + 'px');
+  }
+  var fitTimer = null;
+  window.addEventListener('resize', function () {
+    if (!L) return;
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(function () { fitBoard(); buildLabels(); }, 120);
+  });
 
   /* column letters across the top, row numbers down the side — hints name
      squares like B6, so the board has to show where B6 is */
