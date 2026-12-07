@@ -31,6 +31,12 @@ for (const L of LEVELS) {
     if (cl.text !== E.clueText(L, cl)) fail(L.id, 'clue text drift: ' + cl.text);
   }
 
+  // house style: a card names the seat, and never names the victim
+  for (const cl of L.clues) {
+    if (cl.t === 'sitting') fail(L.id, 'bare "sitting" clue: ' + cl.text);
+    if (cl.other != null && cl.other === L.victim) fail(L.id, 'clue names the victim: ' + cl.text);
+  }
+
   // every suspect gets a card
   for (let ci = 0; ci < n; ci++) {
     if (!L.clues.some(c => c.who === ci)) fail(L.id, 'no clue for ' + L.chars[ci].name);

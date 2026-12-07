@@ -188,10 +188,8 @@ function candidates(puz, sol, rnd) {
     if (here === 2 && ci !== murderer) add({ t: 'aloneWithSomeone', who: ci, area: a });
     if (E.isCorner(puz, i)) add({ t: 'corner', who: ci });
     else add({ t: 'corner', who: ci, neg: true });
-    // sitting or standing
-    add(E.objDef(puz.objects[i] || '').sit
-      ? { t: 'sitting', who: ci }
-      : { t: 'sitting', who: ci, neg: true });
+    /* no bare "she was sitting": a card names the thing — in a chair, on a
+       bench — which onObj above already says */
     // whichever of their own gender shared the prop they were on
     if (puz.objects[i]) {
       const obj = puz.objects[i];
@@ -214,7 +212,12 @@ function candidates(puz, sol, rnd) {
       const j = sol[cj], dr = r - ((j / n) | 0), dc = c - (j % n);
       const d = (dr < 0 ? 'N' : 'S') + (dc < 0 ? 'W' : 'E');
       const same = puz.areaOf[j] === a;
-      if (dr !== 0 && dc !== 0) {
+      /* the victim is who the case is about, not a landmark: no card places
+         a suspect by naming them. (Unnamed "someone" clues below may still
+         happen to be about the victim.) */
+      const named = cj !== puz.victim;
+      if (!named) { /* fall through to the unnamed clues */ }
+      else if (dr !== 0 && dc !== 0) {
         add({ t: 'dir', who: ci, other: cj, d });
         add({ t: 'dir', who: ci, other: cj, d, same });
       } else {
@@ -222,14 +225,17 @@ function candidates(puz, sol, rnd) {
         add({ t: 'dir', who: ci, other: cj, d: one });
         add({ t: 'dir', who: ci, other: cj, d: one, same });
       }
-      if (Math.abs(dr) <= 2 && dr !== 0) add({ t: 'rowOffset', who: ci, other: cj, k: dr });
-      if (Math.abs(dc) <= 3 && dc !== 0) add({ t: 'colOffset', who: ci, other: cj, k: dc });
-      add(Math.abs(dc) === 1
-        ? { t: 'colAdjacent', who: ci, other: cj }
-        : { t: 'colAdjacent', who: ci, other: cj, neg: true });
+      if (named) {
+        if (Math.abs(dr) <= 2 && dr !== 0) add({ t: 'rowOffset', who: ci, other: cj, k: dr });
+        if (Math.abs(dc) <= 3 && dc !== 0) add({ t: 'colOffset', who: ci, other: cj, k: dc });
+        add(Math.abs(dc) === 1
+          ? { t: 'colAdjacent', who: ci, other: cj }
+          : { t: 'colAdjacent', who: ci, other: cj, neg: true });
+      }
       // "he was with Basil" / "she was not with Clara" — but never a sentence
       // that would hand over the victim's room-mate
-      if (a !== victimArea && puz.areaOf[j] !== victimArea) {
+      if (!named) { /* nothing */ }
+      else if (a !== victimArea && puz.areaOf[j] !== victimArea) {
         add({ t: 'sameArea', who: ci, other: cj, neg: !same });
         if (same && here === 2) add({ t: 'aloneWith', who: ci, other: cj });
       } else if (!same) {
@@ -324,6 +330,11 @@ function opening(puz) {
   let least = Infinity;
   doms.forEach((d, ci) => { if (ci !== puz.victim) least = Math.min(least, d.length); });
   return least;
+}
+
+/* wording the cards never use: a bare "sitting", or the victim's name */
+function offHouseStyle(puz) {
+  return puz.clues.some(c => c.t === 'sitting' || (c.other != null && c.other === puz.victim));
 }
 
 /* ---------- one attempt at a case ---------- */
@@ -600,7 +611,7 @@ for (const map of (ONLY ? MAPS.filter(m => m.id === ONLY) : MAPS)) {
   }
   // a case already in the file only stands if it meets today's standard
   let prior = existing.find(x => x.id === map.id);
-  if (prior && opening(prior) < cfg.minOpen) prior = null;
+  if (prior && (opening(prior) < cfg.minOpen || offHouseStyle(prior))) prior = null;
   if (!found.length) {
     if (prior) { levels.push(prior); console.log(map.id.padEnd(15), 'kept existing case'); continue; }
     console.error('no case for ' + map.id); process.exit(1);

@@ -51,7 +51,9 @@ Progress, timings and part-finished boards are kept in `localStorage`.
 * The victim was **alone with the murderer**, so the one suspect sharing the
   victim's room is guilty.
 
-Every suspect gets **one clue**, and every clue is true. Each case has exactly one
+Every suspect gets **one clue**, and every clue is true. A card always names the
+seat ("sitting in an armchair", never just "sitting") and never places anyone by
+naming the victim. Each case has exactly one
 arrangement satisfying all of them, and that arrangement can always be reached by
 plain deduction — you never have to guess and backtrack.
 
@@ -59,7 +61,7 @@ plain deduction — you never have to guess and backtrack.
 
 | | |
 | --- | --- |
-| props | sitting in a chair; beside a shrub; *not* beside the statue; there was a tree in her area and she was not beside it; the only person on a bench; the only man on a stool; not sitting |
+| props | sitting in a chair; beside a shrub; *not* beside the statue; there was a tree in her area and she was not beside it; the only person on a bench; the only man on a stool |
 | rooms | in the Gallery; in the Gallery or the Workshop; alone in the Woods; alone with someone; in a corner of his area; *not* in a corner |
 | lines | the second column; the top or the bottom row; *not* in the first or the last column |
 | other people | north-west of Finn; south of Hazel, in a different area; with Basil; *not* with Clara; alone with Mara; exactly two rows north of Ira; exactly three columns west of Edda; his column was next to Dmitri's |
