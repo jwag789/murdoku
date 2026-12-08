@@ -39,6 +39,9 @@ then open <http://localhost:8777>.
 | Cut! on Stage Nine | expert | 12×12 |
 | The Last Night of the Circus | expert | 12×12 |
 | The Harvest Supper | expert | 12×12 |
+| End of the Pier | expert | 12×12 |
+| Compline at the Abbey | expert | 12×12 |
+| Dinner Aboard the Zephyr | expert | 12×12 |
 
 The two 6×6s are there to teach the wording; the six medium cases are the real
 ones, the three 10×10s are for when those stop putting up a fight, and the three

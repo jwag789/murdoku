@@ -16,6 +16,8 @@
     'Terrace': 'stone', 'Sun Terrace': 'stone', 'Platform': 'stone',
     'Concourse': 'stone', 'Ticket Hall': 'stone', 'Courtyard': 'stone',
     'Vineyard': 'grass', 'Backlot': 'stone', 'Wagon Yard': 'grass', 'Ring': 'stone',
+    'Herb Garden': 'grass', 'Cloister': 'stone', 'Beach': 'stone',
+    'Promenade': 'deck', 'Observation Deck': 'deck',
     'Pool': 'water',
     'Deck': 'deck', 'Cabanas': 'deck'
   };

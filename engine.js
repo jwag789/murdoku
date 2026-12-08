@@ -276,7 +276,8 @@
   /* ---------- wording ---------- */
   /* you stand *on* a deck or a platform but *in* a kitchen */
   var ON_AREAS = { 'Lakeshore': 1, 'Terrace': 1, 'Sun Terrace': 1, 'Deck': 1,
-                   'Platform': 1, 'Dock': 1, 'Beach': 1, 'Backlot': 1 };
+                   'Platform': 1, 'Dock': 1, 'Beach': 1, 'Backlot': 1,
+                   'Promenade': 1, 'Observation Deck': 1, 'Bridge': 1 };
   function inArea(puz, a) {
     var name = puz.areas[a];
     return (ON_AREAS[name] ? 'on the ' : 'in the ') + name;

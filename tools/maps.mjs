@@ -456,5 +456,95 @@ export const MAPS = [
       ['A', 'f'], ['B', 'm'], ['C', 'f'], ['D', 'm'], ['E', 'f'], ['F', 'm'],
       ['G', 'f'], ['H', 'm'], ['I', 'f'], ['J', 'm'], ['K', 'f'], ['L', 'm']
     ]
+  },
+  {
+    id: 'pier',
+    roles: ['Showman', 'Day-tripper'],
+    title: 'End of the Pier',
+    difficulty: 'expert',
+    blurb: 'The tide went out, the band packed up, and {victim} stayed for the encore.',
+    areas: { A: 'Arcade', B: 'Bandstand', K: 'Kiosk', P: 'Promenade',
+             T: 'Tea Room', O: 'Boathouse', E: 'Beach' },
+    layout: [
+      'AAAAABBBBBBB',
+      'AAAAABBBBBBB',
+      'AAAAABBBBBBB',
+      'AAAAPPPBBBBB',
+      'KKPPPPPPPTTT',
+      'KKPPPPPPPTTT',
+      'KPPPPPPPTTTT',
+      'OOOPPPPTTTTT',
+      'OOOOEEEETTTT',
+      'OOOOEEEEEEEE',
+      'OOOEEEEEEEEE',
+      'OOEEEEEEEEEE'
+    ],
+    props: ['bench', 'chair', 'stool', 'lounger', 'boat', 'carpet', 'parasol', 'table',
+            'barrel', 'box', 'cooler', 'lamp', 'piano', 'clock', 'statue', 'telescope',
+            'boulder', 'flowers', 'plant', 'trolley', 'suitcase', 'vase', 'shelf', 'tv'],
+    cast: [
+      ['A', 'f'], ['B', 'm'], ['C', 'f'], ['D', 'm'], ['E', 'f'], ['F', 'm'],
+      ['G', 'f'], ['H', 'm'], ['I', 'f'], ['J', 'm'], ['K', 'f'], ['L', 'm']
+    ]
+  },
+  {
+    id: 'abbey',
+    roles: ['Monk', 'Pilgrim'],
+    title: 'Compline at the Abbey',
+    difficulty: 'expert',
+    blurb: 'The bell rang for night prayer. {victim} did not answer it.',
+    areas: { B: 'Bell Tower', N: 'Nave', S: 'Scriptorium', C: 'Cloister',
+             D: 'Dormitory', G: 'Herb Garden', R: 'Refectory' },
+    layout: [
+      'BBNNNNNNNSSS',
+      'BBNNNNNNNSSS',
+      'BNNNNNNNSSSS',
+      'CCCCCNNSSSSS',
+      'CCCCCCCSSSSS',
+      'CCCCCCCDDDDD',
+      'CCCCCCDDDDDD',
+      'GGGCCCRRDDDD',
+      'GGGGRRRRRDDD',
+      'GGGGRRRRRRDD',
+      'GGGGGRRRRRRR',
+      'GGGGGRRRRRRR'
+    ],
+    props: ['bench', 'stool', 'chair', 'rug', 'carpet', 'bed', 'table', 'shelf',
+            'desk', 'globe', 'easel', 'lamp', 'clock', 'statue', 'fountain', 'fireplace',
+            'barrel', 'sack', 'oven', 'tree', 'shrub', 'flowers', 'plant', 'boulder', 'vase'],
+    cast: [
+      ['A', 'f'], ['B', 'm'], ['C', 'f'], ['D', 'm'], ['E', 'f'], ['F', 'm'],
+      ['G', 'f'], ['H', 'm'], ['I', 'f'], ['J', 'm'], ['K', 'f'], ['L', 'm']
+    ]
+  },
+  {
+    id: 'airship',
+    roles: ['Crewman', 'Passenger'],
+    title: 'Dinner Aboard the Zephyr',
+    difficulty: 'expert',
+    blurb: 'Six thousand feet up, with nowhere to go. {victim} went anyway.',
+    areas: { O: 'Observation Deck', B: 'Bridge', L: 'Lounge', D: 'Dining Saloon',
+             C: 'Cabins', G: 'Galley', H: 'Cargo Hold' },
+    layout: [
+      'OOOOOOBBBLLL',
+      'OOOOOOBBLLLL',
+      'OOOOOLLLLLLL',
+      'OOOODDDLLLLL',
+      'CCCDDDDDDLLL',
+      'CCCDDDDDDGGG',
+      'CCCDDDDDGGGG',
+      'CCCCDDDGGGGG',
+      'CCCCHHHHGGGG',
+      'CCCHHHHHHGGG',
+      'CCHHHHHHHHHH',
+      'CHHHHHHHHHHH'
+    ],
+    props: ['armchair', 'chair', 'stool', 'bench', 'bed', 'carpet', 'rug', 'table',
+            'telescope', 'globe', 'desk', 'lamp', 'clock', 'piano', 'vase', 'plant',
+            'shelf', 'trolley', 'oven', 'cooler', 'barrel', 'box', 'suitcase', 'sack'],
+    cast: [
+      ['A', 'f'], ['B', 'm'], ['C', 'f'], ['D', 'm'], ['E', 'f'], ['F', 'm'],
+      ['G', 'f'], ['H', 'm'], ['I', 'f'], ['J', 'm'], ['K', 'f'], ['L', 'm']
+    ]
   }
 ];
