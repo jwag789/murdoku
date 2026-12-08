@@ -365,5 +365,96 @@ export const MAPS = [
       ['Eloise', 'f'], ['Fitz', 'm'], ['Harriet', 'f'], ['Hamish', 'm'],
       ['Isolde', 'f'], ['Jasper', 'm'], ['Maeve', 'f'], ['Magnus', 'm']
     ]
+  },
+  {
+    id: 'film-studio',
+    roles: ['Actor', 'Stagehand'],
+    title: 'Cut! on Stage Nine',
+    difficulty: 'expert',
+    blurb: 'The director called for quiet on set. {victim} took the note too well.',
+    areas: { S: 'Sound Stage', W: 'Wardrobe', M: 'Make-up', O: 'Office',
+             P: 'Prop Store', C: 'Canteen', B: 'Backlot' },
+    layout: [
+      'SSSSSSSWWWWW',
+      'SSSSSSSWWWWW',
+      'SSSSSSSWWWWW',
+      'SSSSSSMMMWWW',
+      'SSSSSSMMMMOO',
+      'PPPSSSMMMMOO',
+      'PPPPCCCCCOOO',
+      'PPPPCCCCCOOO',
+      'PPPPCCCCCBBB',
+      'PPPBBBBBBBBB',
+      'PPBBBBBBBBBB',
+      'PBBBBBBBBBBB'
+    ],
+    props: ['chair', 'armchair', 'stool', 'bench', 'carpet', 'rug', 'table', 'lamp',
+            'box', 'suitcase', 'trolley', 'desk', 'tv', 'easel', 'shelf', 'plant',
+            'vase', 'clock', 'statue', 'piano', 'barrel', 'tree', 'shrub', 'flowers'],
+    cast: [
+      ['A', 'f'], ['B', 'm'], ['C', 'f'], ['D', 'm'], ['E', 'f'], ['F', 'm'],
+      ['G', 'f'], ['H', 'm'], ['I', 'f'], ['J', 'm'], ['K', 'f'], ['L', 'm']
+    ]
+  },
+  {
+    id: 'circus',
+    roles: ['Acrobat', 'Roustabout'],
+    title: 'The Last Night of the Circus',
+    difficulty: 'expert',
+    blurb: 'The band played the exit march twice. {victim} missed both.',
+    areas: { T: 'Ticket Booth', G: 'Grandstand', M: 'Menagerie', R: 'Ring',
+             K: 'Cookhouse', C: 'Caravans', W: 'Wagon Yard' },
+    layout: [
+      'TTGGGGGGGMMM',
+      'TTGGGGGGGMMM',
+      'TGGGGGGGMMMM',
+      'RRRRRRGGMMMM',
+      'RRRRRRRMMMMM',
+      'RRRRRRRKKKKK',
+      'RRRRRRRKKKKK',
+      'RRRRRRKKKKKK',
+      'CCCCRRWWWKKK',
+      'CCCCCWWWWWWW',
+      'CCCCCWWWWWWW',
+      'CCCCCCWWWWWW'
+    ],
+    props: ['bench', 'stool', 'chair', 'carpet', 'tent', 'barrel', 'box', 'sack',
+            'trolley', 'campfire', 'firewood', 'lamp', 'table', 'cooler', 'oven',
+            'parasol', 'tree', 'shrub', 'boulder', 'suitcase', 'statue', 'piano', 'flowers'],
+    cast: [
+      ['A', 'f'], ['B', 'm'], ['C', 'f'], ['D', 'm'], ['E', 'f'], ['F', 'm'],
+      ['G', 'f'], ['H', 'm'], ['I', 'f'], ['J', 'm'], ['K', 'f'], ['L', 'm']
+    ]
+  },
+  {
+    id: 'vineyard',
+    roles: ['Picker', 'Guest'],
+    title: 'The Harvest Supper',
+    difficulty: 'expert',
+    blurb: 'The last cart came in at dusk. {victim} was not on it.',
+    areas: { V: 'Vineyard', P: 'Press House', Y: 'Courtyard', C: 'Cellar',
+             T: 'Tasting Room', K: 'Kitchen', H: 'Chapel' },
+    layout: [
+      'VVVVVVVVPPPP',
+      'VVVVVVVVPPPP',
+      'VVVVVVVPPPPP',
+      'VVVVVVYYYPPP',
+      'VVVVYYYYYCCC',
+      'TTTTYYYYYCCC',
+      'TTTTYYYYCCCC',
+      'TTTTTYYKCCCC',
+      'TTTTTKKKKCCC',
+      'HHHTTKKKKCCC',
+      'HHHHKKKKKKCC',
+      'HHHHKKKKKKCC'
+    ],
+    props: ['barrel', 'box', 'sack', 'table', 'chair', 'bench', 'stool', 'rug',
+            'carpet', 'armchair', 'tree', 'shrub', 'flowers', 'plant', 'boulder',
+            'fountain', 'statue', 'oven', 'shelf', 'vase', 'lamp', 'clock',
+            'fireplace', 'trolley', 'piano'],
+    cast: [
+      ['A', 'f'], ['B', 'm'], ['C', 'f'], ['D', 'm'], ['E', 'f'], ['F', 'm'],
+      ['G', 'f'], ['H', 'm'], ['I', 'f'], ['J', 'm'], ['K', 'f'], ['L', 'm']
+    ]
   }
 ];

@@ -15,6 +15,7 @@
     'Rose Garden': 'grass', 'Lakeshore': 'grass',
     'Terrace': 'stone', 'Sun Terrace': 'stone', 'Platform': 'stone',
     'Concourse': 'stone', 'Ticket Hall': 'stone', 'Courtyard': 'stone',
+    'Vineyard': 'grass', 'Backlot': 'stone', 'Wagon Yard': 'grass', 'Ring': 'stone',
     'Pool': 'water',
     'Deck': 'deck', 'Cabanas': 'deck'
   };
@@ -419,6 +420,12 @@
         areas = [cl.area]; break;
       case 'areaOr': case 'roleOnly': case 'roleMin':
         areas = cl.areas; break;
+      case 'lineHasObj':
+        sweep(function (x) { return L.objects[x] === cl.obj; });
+        break;
+      case 'besideTwo':
+        sweep(function (x) { return cl.objs.indexOf(L.objects[x]) >= 0; });
+        break;
       case 'row': sweep(function (x) { return ((x / n) | 0) === cl.r; }); break;
       case 'col': sweep(function (x) { return (x % n) === cl.c; }); break;
       case 'lineOneOf':

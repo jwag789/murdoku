@@ -36,6 +36,9 @@ then open <http://localhost:8777>.
 | The Grand Hotel | expert | 12×12 |
 | The Night Market | expert | 12×12 |
 | A Weekend in the Country | expert | 12×12 |
+| Cut! on Stage Nine | expert | 12×12 |
+| The Last Night of the Circus | expert | 12×12 |
+| The Harvest Supper | expert | 12×12 |
 
 The two 6×6s are there to teach the wording; the six medium cases are the real
 ones, the three 10×10s are for when those stop putting up a fight, and the three
@@ -61,7 +64,7 @@ plain deduction — you never have to guess and backtrack.
 
 | | |
 | --- | --- |
-| props | sitting in a chair; beside a shrub; *not* beside the statue; there was a tree in her area and she was not beside it; the only person on a bench; the only man on a stool |
+| props | sitting in a chair; beside a shrub; *not* beside the statue; there was a tree in her area and she was not beside it; the only person on a bench; the only man on a stool; beside a vase *and* a shelf; nothing beside him at all; there was a piano anywhere in her row; there was no statue anywhere in his column |
 | rooms | in the Gallery; in the Gallery or the Workshop; alone in the Woods; alone with someone; in a corner of his area; *not* in a corner |
 | lines | the second column; the top or the bottom row; *not* in the first or the last column |
 | other people | north-west of Finn; south of Hazel, in a different area; with Basil; *not* with Clara; alone with Mara; exactly two rows north of Ira; exactly three columns west of Edda; his column was next to Dmitri's |
@@ -123,6 +126,13 @@ does it reach for a general clue or a second sentence.
 Clues are deliberately concrete: on a chair, beside a boulder, in the Pantry,
 alone in the Loft, southwest of Blaine, the only person on a carpet. Abstract
 relations like "same diagonal as" are not used.
+
+`tools/style.mjs` is the house style, shared by the generator and the verifier.
+No shape of sentence appears more than twice on a board (and "not beside" in
+either of its wordings counts as one shape); at most one card names a row or
+column outright; and an exact offset — "one column west of Henry" — is never
+dealt when either person's row or column is already given away by the cards,
+because that is just a line clue with extra reading.
 
 `engine.propagate()` is a **deduction-only solver** — it narrows each suspect by
 their own clue, applies the one-per-row and one-per-column rule, reads what the

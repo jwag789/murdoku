@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
+import { faults } from './style.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 await import(pathToFileURL(path.join(ROOT, 'engine.js')).href);
 await import(pathToFileURL(path.join(ROOT, 'levels.js')).href);
@@ -31,11 +32,9 @@ for (const L of LEVELS) {
     if (cl.text !== E.clueText(L, cl)) fail(L.id, 'clue text drift: ' + cl.text);
   }
 
-  // house style: a card names the seat, and never names the victim
-  for (const cl of L.clues) {
-    if (cl.t === 'sitting') fail(L.id, 'bare "sitting" clue: ' + cl.text);
-    if (cl.other != null && cl.other === L.victim) fail(L.id, 'clue names the victim: ' + cl.text);
-  }
+  // house style: variety, no bare "sitting", no victim by name, no offset
+  // clue that is really a line clue in disguise
+  for (const f of faults(E, L)) fail(L.id, 'house style: ' + f);
 
   // every suspect gets a card
   for (let ci = 0; ci < n; ci++) {
@@ -62,7 +61,8 @@ for (const L of LEVELS) {
        - a clue about "someone" needs at least one square where that someone
          could stand, in another row and column. */
   const ALONE = ['area', 'areaOr', 'besideObj', 'onObj', 'row', 'col', 'corner',
-                 'objInAreaNotBeside', 'lineOneOf', 'sitting'];
+                 'objInAreaNotBeside', 'lineOneOf', 'sitting',
+                 'lineHasObj', 'besideTwo', 'besideNothing'];
   const SOMEONE = ['offsetSomeoneOn', 'offsetSomeoneBeside', 'someoneElseBesideObj'];
   const cells = free.flat();
   const allowed = L.chars.map((_, ci) => {

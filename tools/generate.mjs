@@ -15,6 +15,7 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { MAPS } from './maps.mjs';
 import { nameCast } from './names.mjs';
+import { faults } from './style.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -54,6 +55,7 @@ function shuffle(rnd, arr) {
 const FAMILY = {
   onObj: 'object', besideObj: 'object', onlyOneOn: 'object', onlyGenderOn: 'object',
   objInAreaNotBeside: 'object', someoneElseBesideObj: 'object', sitting: 'object',
+  lineHasObj: 'object', besideTwo: 'object', besideNothing: 'object',
   area: 'room', areaOr: 'room', alone: 'room', aloneWithSomeone: 'room', corner: 'room',
   withGender: 'social', sameArea: 'social', aloneWith: 'social',
   dir: 'relation', rowOffset: 'relation', colOffset: 'relation', colAdjacent: 'relation',
@@ -175,6 +177,19 @@ function candidates(puz, sol, rnd) {
       if (E.areaHasObj(puz, a, p) && !E.besideObj(puz, i, p)) {
         add({ t: 'objInAreaNotBeside', who: ci, obj: p });
       }
+    }
+    // two things at once, or nothing at all
+    const near = props.filter(p => E.besideObj(puz, i, p));
+    for (let x = 0; x < near.length; x++) {
+      for (let y = x + 1; y < near.length; y++) add({ t: 'besideTwo', who: ci, objs: [near[x], near[y]] });
+    }
+    if (E.besideNothing(puz, i)) add({ t: 'besideNothing', who: ci });
+    // what else stood along their row or column, walls or no walls
+    for (const axis of ['row', 'col']) {
+      const there = props.filter(p => E.lineHasObj(puz, axis, i, p));
+      const absent = props.filter(p => !E.lineHasObj(puz, axis, i, p));
+      for (const p of shuffle(rnd, there).slice(0, 2)) add({ t: 'lineHasObj', who: ci, axis, obj: p });
+      for (const p of shuffle(rnd, absent).slice(0, 2)) add({ t: 'lineHasObj', who: ci, axis, obj: p, neg: true });
     }
     // rooms
     add({ t: 'area', who: ci, area: a });
@@ -332,9 +347,9 @@ function opening(puz) {
   return least;
 }
 
-/* wording the cards never use: a bare "sitting", or the victim's name */
+/* a case already on file that today's house style would not have dealt */
 function offHouseStyle(puz) {
-  return puz.clues.some(c => c.t === 'sitting' || (c.other != null && c.other === puz.victim));
+  return faults(E, puz).length > 0;
 }
 
 /* ---------- one attempt at a case ---------- */
@@ -408,7 +423,10 @@ function attempt(map, seed, cfg) {
        and she was not beside it" just because that shape ranks well. */
     const taste = (c) => famRank(c) * 3 + (used.get(c.t) || 0) * 2;
     const shortlist = ranked.slice(0, cfg.choice * 3).sort((x, y) => taste(x) - taste(y));
-    const got = pick(rnd, shortlist.slice(0, cfg.choice));
+    /* and not a card that breaks house style with the ones already dealt */
+    const sofar = [{ t: 'victim', who: puz.victim }].concat([...chosen.values()].flat());
+    const clean = shortlist.filter(c => { puz.clues = sofar.concat([c]); return !faults(E, puz).length; });
+    const got = pick(rnd, (clean.length ? clean : shortlist).slice(0, cfg.choice));
     spoken.add(E.clueText(puz, got));
     used.set(got.t, (used.get(got.t) || 0) + 1);
     chosen.set(ci, [got]);
@@ -428,6 +446,7 @@ function attempt(map, seed, cfg) {
   setClues();
   let state = E.propagate(puz, 60);
   if (state.dead) throw new Error('clues contradict the solution');
+  let flaws = faults(E, puz).length;
 
   for (let round = 0; !state.solved; round++) {
     if (round > (cfg.grow || 24)) return bail('too-long');
@@ -481,7 +500,9 @@ function attempt(map, seed, cfg) {
       }
       apply(mv);
       // two cards, or a card and a general clue, must not add up to a giveaway
-      const tooOpen = opening(puz) < cfg.minOpen;
+      // nor may a move make the board read worse than it already does
+      const now = faults(E, puz).length;
+      const tooOpen = now > flaws || opening(puz) < cfg.minOpen;
       const r = tooOpen ? null : E.propagate(puz, 60);
       undo(mv);
       if (tooOpen || r.dead) continue;
@@ -498,11 +519,12 @@ function attempt(map, seed, cfg) {
          in ten die there. Difficulty is bought by weaker candidate clues and
          by picking the hardest case out of many, not by crawling.) */
       const score = left + tidy;
-      if (!best || score < best.score) best = { mv, score, r };
+      if (!best || score < best.score) best = { mv, score, r, now };
     }
     if (!best) return bail('no-move');
     apply(best.mv);
     state = best.r;
+    flaws = best.now;
   }
 
   // drop anything the deduction no longer needs
@@ -524,6 +546,7 @@ function attempt(map, seed, cfg) {
   setClues();
 
   if (opening(puz) < cfg.minOpen) return bail('giveaway');
+  if (faults(E, puz).length) return bail('style');
   const logic = E.propagate(puz, 60);
   if (!logic.solved) return bail('needs-guessing');
   if (logic.doms.map(d => d[0]).join() !== sol.join()) throw new Error('unsound propagation');

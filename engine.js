@@ -119,6 +119,22 @@
   }
 
   function sitsOn(puz, i) { return !!objDef(puz.objects[i]).sit; }
+  /* is the prop anywhere else along this square's row (or column)? Walls do
+     not matter here: a line runs the whole width of the board. */
+  function lineHasObj(puz, axis, i, obj) {
+    var n = puz.n, r = (i / n) | 0, c = i % n;
+    for (var k = 0; k < n; k++) {
+      var y = axis === 'row' ? r * n + k : k * n + c;
+      if (y !== i && puz.objects[y] === obj) return true;
+    }
+    return false;
+  }
+  /* no furniture at all on the squares beside this one */
+  function besideNothing(puz, i) {
+    var nb = besides(puz, i);
+    for (var k = 0; k < nb.length; k++) if (puz.objects[nb[k]]) return false;
+    return true;
+  }
   function axisOf(puz, axis, i) { return axis === 'row' ? rowOf(puz, i) : colOf(puz, i); }
   /* the squares exactly k rows (or columns) away from i that `want` accepts */
   function offsetCells(puz, axis, k, i, want) {
@@ -149,7 +165,8 @@
        social — depends on who else ended up in the same room */
   var LOCAL = { area: 1, areaOr: 1, besideObj: 1, onObj: 1, row: 1, col: 1,
                 dir: 1, rowOffset: 1, corner: 1, objInAreaNotBeside: 1,
-                lineOneOf: 1, sitting: 1, sameArea: 1, colOffset: 1, colAdjacent: 1 };
+                lineOneOf: 1, sitting: 1, sameArea: 1, colOffset: 1, colAdjacent: 1,
+                lineHasObj: 1, besideTwo: 1, besideNothing: 1 };
 
   function evalClue(puz, cl, pos) {
     var n = puz.n, i = cl.who != null ? pos[cl.who] : -1, j = cl.other != null ? pos[cl.other] : -1;
@@ -164,6 +181,9 @@
       case 'corner':    yes = isCorner(puz, i); break;
       case 'lineOneOf': yes = cl.ks.indexOf(axisOf(puz, cl.axis, i)) >= 0; break;
       case 'sitting':   yes = sitsOn(puz, i); break;
+      case 'lineHasObj': yes = lineHasObj(puz, cl.axis, i, cl.obj); break;
+      case 'besideTwo': return besideObj(puz, i, cl.objs[0]) && besideObj(puz, i, cl.objs[1]);
+      case 'besideNothing': return besideNothing(puz, i);
       case 'dir':
         if (!DIRTEST[cl.d](((i / n) | 0) - ((j / n) | 0), (i % n) - (j % n))) return false;
         if (cl.same == null) return true;
@@ -256,7 +276,7 @@
   /* ---------- wording ---------- */
   /* you stand *on* a deck or a platform but *in* a kitchen */
   var ON_AREAS = { 'Lakeshore': 1, 'Terrace': 1, 'Sun Terrace': 1, 'Deck': 1,
-                   'Platform': 1, 'Dock': 1, 'Beach': 1 };
+                   'Platform': 1, 'Dock': 1, 'Beach': 1, 'Backlot': 1 };
   function inArea(puz, a) {
     var name = puz.areas[a];
     return (ON_AREAS[name] ? 'on the ' : 'in the ') + name;
@@ -314,6 +334,16 @@
           (cl.axis === 'row' ? 'row' : 'column') + '.';
       }
       case 'sitting':   return S + ' was' + not + ' sitting.';
+      case 'lineHasObj': {
+        var lo = objDef(cl.obj), bare = lo.label.replace(/^(an?|some) /, '');
+        return 'There ' + (cl.neg ? (lo.pl ? 'were no ' : 'was no ') + bare
+                                  : (lo.pl ? 'were ' : 'was ') + lo.label) +
+          ' anywhere in ' + p + ' ' + (cl.axis === 'row' ? 'row' : 'column') + '.';
+      }
+      case 'besideTwo': return S + ' was beside ' + objDef(cl.objs[0]).label + ' and ' +
+                               objDef(cl.objs[1]).label + '.';
+      case 'besideNothing': return 'There was nothing beside ' +
+                               (puz.chars[cl.who].g === 'f' ? 'her' : 'him') + ' at all.';
       case 'dir':       return S + ' was ' + DIRNAME[cl.d] + ' of ' + puz.chars[cl.other].name +
                                (cl.same == null ? '' : cl.same ? ', in the same area' : ', in a different area') + '.';
       case 'rowOffset': return S + ' was exactly ' + stepsAway(cl.k, 'row') +
@@ -409,6 +439,9 @@
       case 'corner':    yes = isCorner(puz, i); break;
       case 'lineOneOf': yes = cl.ks.indexOf(axisOf(puz, cl.axis, i)) >= 0; break;
       case 'sitting':   yes = sitsOn(puz, i); break;
+      case 'lineHasObj': yes = lineHasObj(puz, cl.axis, i, cl.obj); break;
+      case 'besideTwo': return besideObj(puz, i, cl.objs[0]) && besideObj(puz, i, cl.objs[1]);
+      case 'besideNothing': return besideNothing(puz, i);
       case 'offsetSomeoneOn':
       case 'offsetSomeoneBeside':
         /* nobody can stand where the clue's partner square does not exist */
@@ -1061,6 +1094,7 @@
     headcount: headcount, evalClue: evalClue, clueText: clueText,
     domains: domains, propagate: propagate, solve: solve,
     murdererOf: murdererOf, violations: violations,
+    lineHasObj: lineHasObj, besideNothing: besideNothing,
     walk: walk, stepText: stepText, stepLines: stepLines,
     cellName: cellName, colName: colName, describeCell: describeCell, cellList: cellList,
     rowOf: rowOf, colOf: colOf
